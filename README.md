@@ -2,9 +2,9 @@
 
 PDF sayfaları ve metinleri üzerinde çalışmak için tarayıcı arayüzü.
 
-[![Browser tests](https://github.com/jeepo03/acro-web-studio/actions/workflows/tests.yml/badge.svg)](https://github.com/jeepo03/acro-web-studio/actions/workflows/tests.yml)
+[![Browser tests](https://github.com/alutn/acro-web-studio/actions/workflows/tests.yml/badge.svg)](https://github.com/alutn/acro-web-studio/actions/workflows/tests.yml)
 
-[Canlı demo](https://jeepo03.github.io/acro-web-studio/) · [Tanıtım videosu](./demo/tanitim.mp4) · [English](#english)
+[Canlı demo](https://alutn.github.io/acro-web-studio/) · [Tanıtım videosu](./demo/tanitim.mp4) · [English](#english)
 
 ![AcroWeb Studio arayüzü](./screenshots/preview.png)
 
