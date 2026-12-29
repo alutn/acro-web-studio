@@ -1,0 +1,2994 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>AcroWeb Studio Ultimate v4.0 — %100 Mobil Uyumlu Web PDF Düzenleyici</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root[data-theme="dark"] {
+      --bg-app: #0a0e17;
+      --bg-panel: #121824;
+      --bg-elev: #1a2232;
+      --bg-hover: #253046;
+      --border: #2a364f;
+      --text: #eef3fb;
+      --text-muted: #93a2ba;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --canvas-bg: #060910;
+    }
+
+    :root[data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-elev: #f8fafc;
+      --bg-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #059669;
+      --warning: #d97706;
+      --canvas-bg: #dbe4ef;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-app);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Çoklu Belge Sekme Çubuğu */
+    .doc-tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px 0;
+      background: var(--bg-app);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .doc-tabs-bar::-webkit-scrollbar { display: none; }
+
+    .doc-tab {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 4px 12px;
+      font-size: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      color: var(--text-muted);
+      max-width: 210px;
+      flex-shrink: 0;
+    }
+    .doc-tab.active {
+      background: var(--bg-elev);
+      color: var(--text);
+      font-weight: 700;
+      border-top: 2px solid var(--accent);
+    }
+    .doc-tab .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .doc-tab .close-tab {
+      min-width: 24px;
+      min-height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .doc-tab .close-tab:hover { background: var(--danger); color: #fff; }
+
+    /* Üst Araç Çubuğu — Mobilde Yatay Kaydırılabilir Snap Şerit */
+    .topbar {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+    }
+    .topbar-row::-webkit-scrollbar { display: none; }
+
+    .topbar-row.tools-strip {
+      border-top: 1px solid var(--border);
+      background: var(--bg-elev);
+      padding: 5px 10px;
+      justify-content: flex-start;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      font-size: 10px;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    /* Apple HIG / Material Design 44px dokunmatik hedefler */
+    button, select, input[type="number"], input[type="text"], input[type="color"], textarea {
+      background: var(--bg-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      min-height: 40px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+      scroll-snap-align: start;
+      white-space: nowrap;
+    }
+
+    .topbar button {
+      min-height: 42px;
+      padding: 6px 11px;
+      font-weight: 500;
+    }
+
+    input[type="text"], input[type="number"], textarea {
+      cursor: text;
+      user-select: text;
+      white-space: normal;
+      font-size: 16px; /* iOS Safari otomatik zoom engelleme */
+    }
+
+    button:hover:not(:disabled) { background: var(--bg-hover); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.danger:hover:not(:disabled) { background: var(--danger); color: #fff; border-color: var(--danger); }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    /* Ana Çalışma Alanı (Desktop: 3 Sütun | Tablet/Mobil: Tam Ekran Tuval + Çekmece Paneller) */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 240px 1fr 315px;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sidebar, .inspector {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      z-index: 40;
+    }
+
+    .inspector {
+      border-right: none;
+      border-left: 1px solid var(--border);
+      padding: 12px;
+      overflow-y: auto;
+      gap: 10px;
+    }
+
+    .drawer-header {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elev);
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 35;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .tabs button {
+      border: none;
+      border-radius: 0;
+      min-height: 44px;
+      padding: 8px 2px;
+      background: transparent;
+      border-bottom: 2px solid transparent;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .tabs button.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .thumb-card {
+      background: var(--bg-elev);
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 8px;
+      cursor: grab;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .thumb-card.selected { border-color: var(--accent); background: var(--bg-hover); }
+    .thumb-card.drag-over { border-style: dashed; border-color: var(--success); }
+    .thumb-card canvas { max-width: 100%; height: auto; border-radius: 4px; background: #fff; }
+    .thumb-meta { font-size: 12px; color: var(--text-muted); width: 100%; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Orta Tuval — Pinch-to-zoom & Akıcı Kaydırma */
+    .stage-wrap {
+      background: var(--canvas-bg);
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      gap: 18px;
+      position: relative;
+      touch-action: pan-x pan-y pinch-zoom;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .stage-wrap.dual-view #pagesContainer {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 18px;
+      justify-content: center;
+    }
+
+    #pagesContainer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      max-width: 100%;
+    }
+
+    .stage-wrap.drag-active {
+      outline: 3px dashed var(--accent);
+      outline-offset: -10px;
+    }
+
+    .page-box {
+      position: relative;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      background: #fff;
+      line-height: 0;
+      flex-shrink: 0;
+    }
+
+    .overlay-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .overlay-layer.interactive {
+      pointer-events: auto;
+      cursor: crosshair;
+      touch-action: none; /* Aktif çizim sırasında sayfa kaymasını engeller */
+    }
+
+    .existing-text-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .existing-text-layer.active-edit { pointer-events: auto; }
+
+    .pdf-text-block {
+      position: absolute;
+      border: 1.5px dashed rgba(59, 130, 246, 0.65);
+      background: rgba(59, 130, 246, 0.1);
+      cursor: pointer;
+      min-height: 18px;
+      min-width: 24px;
+    }
+    .pdf-text-block:hover, .pdf-text-block:active {
+      background: rgba(59, 130, 246, 0.28);
+      border-color: #2563eb;
+    }
+
+    .draft-rect {
+      position: absolute;
+      border: 2px dashed var(--accent);
+      background: rgba(59, 130, 246, 0.18);
+      pointer-events: none;
+    }
+
+    /* Dokunmatik Seçilebilir, Taşınabilir & Boyutlandırılabilir Öğeler */
+    .annot-item {
+      position: absolute;
+      cursor: move;
+      line-height: 1.25;
+      pointer-events: auto;
+      z-index: 8;
+      touch-action: none;
+    }
+
+    .annot-item.selected-annot {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .resize-handle {
+      position: absolute;
+      right: -12px;
+      bottom: -12px;
+      width: 26px;
+      height: 26px;
+      background: var(--accent);
+      border: 2px solid #fff;
+      border-radius: 50%;
+      cursor: nwse-resize;
+      touch-action: none;
+      display: none;
+      z-index: 15;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    .annot-item.selected-annot .resize-handle { display: block; }
+
+    /* Seçili Öğe İçin Bağlamsal Mini Araç Çubuğu (Mobilde Çift Tıklama Yerine) */
+    .annot-floating-bar {
+      position: fixed;
+      bottom: calc(64px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+      z-index: 50;
+    }
+
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card h3 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 0; }
+
+    .comment-item {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    /* Mobil Alt Hızlı Erişim Çubuğu */
+    .mobile-bottom-nav {
+      display: none;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      z-index: 32;
+      flex-shrink: 0;
+    }
+
+    .mobile-bottom-nav button {
+      min-height: 44px;
+      padding: 4px 2px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border-radius: 8px;
+    }
+
+    .statusbar {
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 5px 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      width: 100%;
+      max-width: 460px;
+      padding: 24px 18px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .empty-state p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+    .hidden { display: none !important; }
+
+    .page-canvas { width: 100%; height: 100%; display: block; }
+
+    .job-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(72px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 200;
+      width: min(420px, calc(100vw - 24px));
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 8px 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      background: var(--bg-panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .job-bar progress { grid-column: 1 / -1; width: 100%; height: 6px; accent-color: var(--accent); }
+    #jobText { overflow-wrap: anywhere; }
+
+    #sigPad {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 100%;
+      height: 110px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .hint { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+
+    /* Modal (Sanal Klavye Uyumlu) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      padding-bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 100;
+      overflow-y: auto;
+    }
+
+    @media (min-width: 768px) {
+      .modal-backdrop { align-items: center; }
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 500px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+      max-height: 88dvh;
+      overflow-y: auto;
+    }
+
+    .modal-box h2 { font-size: 15px; color: var(--text); }
+    .pill-ok { color: var(--success); font-weight: 600; }
+    .pill-warn { color: var(--warning); font-weight: 600; }
+
+    /* TABLET & MOBİL RESPONSIVE KIRILIM NOKTALARI (< 1024px) */
+    @media (max-width: 1023px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(86vw, 340px);
+        transform: translateX(-105%);
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow: 12px 0 35px rgba(0,0,0,0.55);
+      }
+      .sidebar.drawer-open { transform: translateX(0); }
+
+      .inspector {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        top: auto;
+        max-height: 78dvh;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        border-radius: 16px 16px 0 0;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom));
+        transform: translateY(105%);
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow: 0 -12px 35px rgba(0,0,0,0.55);
+      }
+      .inspector.drawer-open { transform: translateY(0); }
+
+      .drawer-header { display: flex; }
+      .mobile-bottom-nav { display: grid; }
+      .statusbar { display: none; }
+      .stage-wrap { padding: 12px 8px; }
+      .stage-wrap.dual-view #pagesContainer { grid-template-columns: 1fr; }
+    }
+    :focus-visible { outline: 2px solid #60a5fa !important; outline-offset: 2px; }
+    :root[data-theme="light"] { --success: #047857; --warning: #92400e; }
+    button.primary, #modeBar button.active { background: #2563eb; border-color: #2563eb; }
+    .badge { background: linear-gradient(135deg, #1d4ed8, #047857); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="doc-tabs-bar" id="docTabsBar"></div>
+
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">AcroWeb <span class="badge">v4.0 Mobil</span></div>
+
+      <div class="toolbar-group">
+        <input type="file" id="pdfInput" accept="application/pdf" multiple class="hidden" />
+        <input type="file" id="mergeInput" accept="application/pdf" multiple class="hidden" />
+        <input type="file" id="imgInput" accept="image/*" class="hidden" />
+        <button id="btnOpen" title="Ctrl + O">Aç</button>
+        <button id="btnSample">Örnek</button>
+        <button id="btnMerge" data-req-doc>Birleştir</button>
+        <button id="btnSplit" data-req-doc>Böl</button>
+        <button id="btnSave" class="primary" data-req-doc title="Ctrl + S">PDF İndir</button>
+        <button id="btnZipPng" data-req-doc>PNG</button>
+        <button id="btnFlattenRedact" data-req-doc title="Hassas verileri kalıcı olarak düzleştirir">Kalıcı Düzleştir</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button id="btnUndo" title="Geri Al">↶</button>
+        <button id="btnRedo" title="Yinele">↷</button>
+        <button id="btnPrev" aria-label="Önceki sayfa" data-req-doc>◀</button>
+        <span id="pageCounter" style="font-size:12px; min-width:48px; text-align:center;">0/0</span>
+        <button id="btnNext" aria-label="Sonraki sayfa" data-req-doc>▶</button>
+        <button id="btnZoomOut" aria-label="Uzaklaştır" data-req-doc>-</button>
+        <span id="zoomLabel" style="font-size:12px; min-width:42px; text-align:center;">100%</span>
+        <button id="btnZoomIn" aria-label="Yakınlaştır" data-req-doc>+</button>
+        <button id="btnFitWidth" data-req-doc title="Ekrana Sığdır">Sığdır</button>
+        <button id="btnTheme">Tema</button>
+      </div>
+    </div>
+
+    <div class="topbar-row tools-strip" id="modeBar">
+      <button data-tool="select" class="active">Seç / Kaydır</button>
+      <button data-tool="editText">Metni Düzenle</button>
+      <button data-tool="text">Metin Ekle</button>
+      <button data-tool="highlight">Fosforlu</button>
+      <button data-tool="underline">Alt Çizgi</button>
+      <button data-tool="strike">Üst Çizgi</button>
+      <button data-tool="sticky">Not</button>
+      <button data-tool="rect">Kutu</button>
+      <button data-tool="ellipse">Oval</button>
+      <button data-tool="arrow">Ok</button>
+      <button data-tool="draw">Kalem</button>
+      <button data-tool="stamp">Kaşe</button>
+      <button data-tool="redact">Redakte</button>
+      <button data-tool="sign">İmza</button>
+      <button data-tool="formText">Form</button>
+    </div>
+  </header>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+  <main class="workspace">
+    <!-- Sol Çekmece: Sayfalar, Arama, Yorumlar, OCR -->
+    <aside class="sidebar" id="leftDrawer">
+      <div class="drawer-header">
+        <span>Gezinme & Araçlar</span>
+        <button id="btnCloseLeft">Kapat ✕</button>
+      </div>
+      <div class="tabs">
+        <button data-tab="pages" class="active">Sayfalar</button>
+        <button data-tab="search">Ara</button>
+        <button data-tab="comments">Notlar</button>
+        <button data-tab="ocr">OCR</button>
+      </div>
+
+      <div id="tab-pages" class="panel-body"></div>
+
+      <div id="tab-search" class="panel-body hidden">
+        <div class="row">
+          <input type="text" id="searchInput" placeholder="Belgede ara..." />
+          <button id="btnSearch" data-req-doc>Bul</button>
+        </div>
+        <label style="flex-direction:row; align-items:center; gap:8px;">
+          <input type="checkbox" id="searchCase" style="min-height:20px; width:20px;" /> Büyük/küçük harf duyarlı
+        </label>
+        <div id="searchResults"></div>
+      </div>
+
+      <div id="tab-comments" class="panel-body hidden">
+        <button id="btnExportComments" data-req-doc>Yorum Özeti (.txt)</button>
+        <div id="commentsList"></div>
+      </div>
+
+      <div id="tab-ocr" class="panel-body hidden">
+        <label>
+          OCR Dili
+          <select id="ocrLang">
+            <option value="tur+eng">Türkçe + İngilizce</option>
+            <option value="tur">Türkçe</option>
+            <option value="eng">İngilizce</option>
+          </select>
+        </label>
+        <button id="btnRunOcr" class="primary" data-req-doc>Aktif Sayfada OCR</button>
+        <button id="btnExtractAllText" data-req-doc>Tüm Metni Çıkar</button>
+        <textarea id="ocrOutput" rows="10" placeholder="Tanınan veya çıkarılan metin..."></textarea>
+      </div>
+    </aside>
+
+    <!-- Orta Tuval -->
+    <section class="stage-wrap" id="stageWrap">
+      <div class="empty-state" id="emptyState">
+        <h2>AcroWeb Studio Ultimate v4.0</h2>
+        <p>
+          Telefon, tablet ve bilgisayarda %100 dokunmatik PDF düzenleme. Mevcut PDF metinlerini düzenleyin,
+          Türkçe UTF-8 metinler ekleyin, imzalayın ve dışa aktarın.
+        </p>
+        <div class="row">
+          <button id="emptyOpenBtn" class="primary">PDF Dosyası Aç</button>
+          <button id="emptySampleBtn">Örnek PDF Oluştur</button>
+        </div>
+        <button id="btnRestoreDraft" class="hidden">Son Otomatik Taslağı Geri Yükle</button>
+      </div>
+      <div id="pagesContainer"></div>
+    </section>
+
+    <!-- Sağ / Alt Çekmece: Özellikler Denetçisi -->
+    <aside class="inspector" id="rightDrawer">
+      <div class="drawer-header">
+        <span>Özellikler & E-İmza</span>
+        <button id="btnCloseRight">Tamam ✓</button>
+      </div>
+
+      <div class="card">
+        <h3>Sayfa Yönetimi</h3>
+        <div class="row">
+          <button id="btnRotLeft" data-req-doc>90° Sol</button>
+          <button id="btnRotRight" data-req-doc>90° Sağ</button>
+          <button id="btnDupPage" data-req-doc>Çoğalt</button>
+          <button id="btnDelPage" class="danger" data-req-doc>Sil</button>
+        </div>
+        <div class="row">
+          <button id="btnAddBlank" data-req-doc>Boş Sayfa</button>
+          <button id="btnExtractPage" data-req-doc>Sayfayı Ayır</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Metin & Stil <span id="fontBadge" class="pill-ok">UTF-8 Hazır</span></h3>
+        <label>
+          Eklenecek Metin / Not
+          <textarea id="textInput" rows="2" placeholder="Türkçe metin yazın (ğ, ü, ş, ı, İ, ö, ç)..."></textarea>
+        </label>
+        <div class="row">
+          <label>
+            Yazı Tipi
+            <select id="fontFamilySelect">
+              <option value="NotoSans">Noto Sans (Türkçe UTF-8)</option>
+              <option value="Helvetica">Helvetica</option>
+              <option value="Times">Times Roman</option>
+              <option value="Courier">Courier</option>
+            </select>
+          </label>
+          <label>
+            Punto
+            <input type="number" id="fontSizeInput" value="15" min="6" max="96" />
+          </label>
+        </div>
+        <div class="row">
+          <label>
+            Renk
+            <input type="color" id="colorPicker" value="#ef4444" />
+          </label>
+          <label>
+            Arka Plan
+            <input type="color" id="bgColorPicker" value="#ffffff" />
+          </label>
+          <label style="flex:0.7;">
+            Dolgu
+            <input type="checkbox" id="bgFillCheck" style="min-height:24px; width:24px;" />
+          </label>
+        </div>
+        <div class="row">
+          <label>
+            Kaşe
+            <select id="stampSelect">
+              <option value="ONAYLANDI">ONAYLANDI</option>
+              <option value="TASLAK">TASLAK</option>
+              <option value="GİZLİ">GİZLİ</option>
+              <option value="İNCELENDİ">İNCELENDİ</option>
+            </select>
+          </label>
+          <button id="btnPlaceImage" data-req-doc style="margin-top:16px;">Logo / Görsel</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Çıktı Kalitesi ve Boyutu</h3>
+        <label>
+          PNG ve düzleştirme kalitesi
+          <select id="outQuality">
+            <option value="low">Küçük dosya</option>
+            <option value="std" selected>Standart</option>
+            <option value="high">Yüksek çözünürlük</option>
+          </select>
+        </label>
+        <button id="btnOutSize" data-req-doc>Boyutu Hesapla</button>
+        <p class="hint" id="outSizeText">Henüz hesaplanmadı.</p>
+        <p class="hint">Kısayollar: Ctrl+O aç • Ctrl+S indir • Ctrl+Z / Ctrl+Y geri / ileri • PageUp / PageDown sayfa • Delete seçiliyi sil • Esc durdur</p>
+      </div>
+
+      <div class="card">
+        <h3>Filigran & Üst/Alt Bilgi</h3>
+        <div class="row">
+          <input type="text" id="watermarkInput" placeholder="Filigran (Örn: GİZLİ)" />
+          <button id="btnApplyWatermark" data-req-doc>Uygula</button>
+        </div>
+        <div class="row">
+          <input type="text" id="headerFooterInput" placeholder="Üst Bilgi / Bates No" />
+          <button id="btnApplyHeaderFooter" data-req-doc>Ekle</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>E-İmza (Parmak / Fare / Yazı)</h3>
+        <canvas id="sigPad" width="280" height="110"></canvas>
+        <div class="row">
+          <input type="text" id="typedSigInput" placeholder="Veya adınızı yazın..." />
+          <button id="btnGenTypedSig">Yazıdan Üret</button>
+        </div>
+        <div class="row">
+          <button id="btnClearSig">Temizle</button>
+          <button id="btnUseSig" class="primary" data-req-doc>İmzayı Seç</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Seçili Öğe İçin Bağlamsal Mini Araç Çubuğu -->
+  <div id="annotFloatingBar" class="annot-floating-bar hidden">
+    <span style="font-size:12px; color:var(--text-muted);">Seçili Öğe:</span>
+    <button id="btnEditSelectedAnnot" class="hidden">Düzenle</button>
+    <button id="btnDeleteSelectedAnnot" class="danger">Sil 🗑</button>
+    <button id="btnDeselectAnnot">Tamam</button>
+  </div>
+
+  <div id="jobBar" class="job-bar hidden" role="status">
+    <span id="jobText"></span>
+    <button id="btnJobCancel">Durdur</button>
+    <progress id="jobProgress" max="100" value="0"></progress>
+  </div>
+
+  <!-- Mobil Alt Hızlı Erişim Çubuğu -->
+  <nav class="mobile-bottom-nav">
+    <button id="mobBtnPages">📄 Sayfalar</button>
+    <button id="mobBtnEditText">✏️ Düzenle</button>
+    <button id="mobBtnAddText">🔤 Metin</button>
+    <button id="mobBtnProps">⚙️ Ayarlar</button>
+    <button id="mobBtnSave" class="primary">💾 İndir</button>
+  </nav>
+
+  <footer class="statusbar">
+    <span id="statusText">Hazır — PDF açın veya Örnek PDF oluşturun</span>
+    <span id="docInfo">Belge yüklenmedi</span>
+  </footer>
+
+  <!-- Mevcut Metin Düzenleme Modalı -->
+  <div id="editTextModal" role="dialog" aria-modal="true" aria-label="PDF metnini düzenle" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2>Mevcut PDF Metnini Düzenle</h2>
+      <p class="hint">
+        Orijinal metin alanı arka plan rengiyle kapatılır ve yeni metin aynı konuma UTF-8 Türkçe desteğiyle yerleştirilir.
+      </p>
+      <label>
+        Metin İçeriği
+        <textarea id="modalTextEditor" rows="3"></textarea>
+      </label>
+      <div class="row">
+        <label>
+          Punto
+          <input type="number" id="modalFontSize" min="6" max="96" value="14" />
+        </label>
+        <label>
+          Metin Rengi
+          <input type="color" id="modalTextColor" value="#111827" />
+        </label>
+        <label>
+          Maske Rengi
+          <input type="color" id="modalMaskColor" value="#ffffff" />
+        </label>
+      </div>
+      <label style="flex-direction:row; align-items:center; gap:8px;">
+        <input type="checkbox" id="modalAutoFitCheck" checked style="min-height:20px; width:20px;" />
+        Uzun metinde kutu genişliğini/puntosunu otomatik uyarla
+      </label>
+      <div class="row">
+        <button id="btnCancelModal">İptal</button>
+        <button id="btnSaveModal" class="primary">Değişikliği Uygula</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const appState = {
+      docs: [],
+      activeDocId: null,
+      tool: "select",
+      dualView: false,
+      signatureDataUrl: null,
+      pendingImageDataUrl: null,
+      customFontBytes: null,
+      editingBlockContext: null,
+      selectedAnnotId: null
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function activeDoc() {
+      return appState.docs.find((d) => d.id === appState.activeDocId) || null;
+    }
+
+    function setStatus(msg) {
+      el("statusText").textContent = msg;
+    }
+
+    const MAX_FILE_BYTES = 200 * 1024 * 1024;
+    const MAX_CANVAS_PIXELS = 32e6;
+    const OUT_QUALITY = {
+      low: { scale: 0.7, jpg: 0.75 },
+      std: { scale: 1, jpg: 0.92 },
+      high: { scale: 1.5, jpg: 0.95 }
+    };
+    const outQuality = () => OUT_QUALITY[el("outQuality").value] || OUT_QUALITY.std;
+    const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+
+    function formatBytes(n) {
+      return n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(2)} MB`;
+    }
+
+    let noticeTimer = null;
+    // Mobilde alt durum çubuğu gizli olduğundan önemli iletiler ayrıca gösterilir.
+    function notify(msg) {
+      setStatus(msg);
+      if (job) return;
+      clearTimeout(noticeTimer);
+      el("jobText").textContent = msg;
+      el("btnJobCancel").classList.add("hidden");
+      el("jobProgress").classList.add("hidden");
+      el("jobBar").classList.remove("hidden");
+      noticeTimer = setTimeout(() => el("jobBar").classList.add("hidden"), 6000);
+    }
+
+    function describeError(err) {
+      const text = `${err?.name || ""} ${err?.message || err || ""}`;
+      if (/password|encrypt/i.test(text)) return "PDF şifreli; önce şifresini kaldırın.";
+      if (/invalid pdf|no pdf header|failed to parse|missing pdf|pdfdict|expected instance/i.test(text)) return "PDF bozuk ya da geçerli değil.";
+      if (/memory|allocation|array buffer/i.test(text)) return "Bellek yetmedi; daha küçük bir dosya deneyin.";
+      return err?.message || "Bilinmeyen hata.";
+    }
+
+    let job = null;
+    const CANCELLED = new Error("cancelled");
+
+    async function runJob(label, fn) {
+      if (job) {
+        setStatus("Önce süren işlemi bitirin ya da durdurun.");
+        return;
+      }
+      const doc = activeDoc();
+      const before = doc && { bytes: doc.pdfBytes, history: doc.history.length };
+      clearTimeout(noticeTimer);
+      job = { cancelled: false };
+      el("jobText").textContent = `${label}...`;
+      el("jobProgress").removeAttribute("value");
+      el("btnJobCancel").classList.remove("hidden");
+      el("btnJobCancel").disabled = false;
+      el("jobProgress").classList.remove("hidden");
+      // Kısa işlerde çubuk yanıp sönmesin.
+      const showTimer = setTimeout(() => el("jobBar").classList.remove("hidden"), 250);
+      const step = async (done, total, text) => {
+        el("jobProgress").value = Math.round((done / total) * 100);
+        el("jobText").textContent = text || `${label}: ${done}/${total}`;
+        await pause();
+        if (job.cancelled) throw CANCELLED;
+      };
+      let message = "";
+      try {
+        message = await fn(step);
+      } catch (err) {
+        if (doc && doc.pdfBytes === before.bytes && doc.history.length > before.history) {
+          doc.history.length = before.history;
+          updateControlsState();
+        }
+        message = err === CANCELLED ? `${label}: durduruldu.` : `${label}: ${describeError(err)}`;
+      }
+      clearTimeout(showTimer);
+      job = null;
+      el("jobBar").classList.add("hidden");
+      if (message) notify(message);
+    }
+
+    el("btnJobCancel").addEventListener("click", () => {
+      if (!job) return;
+      job.cancelled = true;
+      el("btnJobCancel").disabled = true;
+    });
+
+    function releaseCanvas(c) {
+      c._task?.cancel();
+      c.width = 0;
+      c.height = 0;
+    }
+
+    async function drawPage(canvas, page, scale) {
+      const base = page.getViewport({ scale });
+      const k = Math.min(1, Math.sqrt(MAX_CANVAS_PIXELS / (base.width * base.height)));
+      const vp = k < 1 ? page.getViewport({ scale: scale * k }) : base;
+      canvas.width = Math.max(1, Math.floor(vp.width));
+      canvas.height = Math.max(1, Math.floor(vp.height));
+      canvas._task = page.render({ canvasContext: canvas.getContext("2d"), viewport: vp });
+      await canvas._task.promise;
+    }
+
+    async function pageToBlob(page, scale, mime, quality) {
+      const canvas = document.createElement("canvas");
+      try {
+        await drawPage(canvas, page, scale);
+        const blob = await new Promise((r) => canvas.toBlob(r, mime, quality));
+        if (!blob) throw new Error("Sayfa görüntüye çevrilemedi; bellek yetmemiş olabilir.");
+        return blob;
+      } finally {
+        releaseCanvas(canvas);
+      }
+    }
+
+    async function withPdfJs(bytes, fn) {
+      const temp = await pdfjsLib.getDocument({ data: new Uint8Array(bytes) }).promise;
+      try {
+        return await fn(temp);
+      } finally {
+        temp.destroy();
+      }
+    }
+
+    function dataUrlBytes(url) {
+      return Uint8Array.from(atob(url.split(",")[1] || ""), (c) => c.charCodeAt(0));
+    }
+
+    // Sayfalar yalnızca ekrana yaklaşınca çizilir, uzaklaşınca belleği bırakılır.
+    const lazyPages = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const c = e.target;
+        if (!c.isConnected || !e.isIntersecting) releaseCanvas(c);
+        else if (!c.width) drawPage(c, c._page, c._scale).catch(() => {});
+      }
+    }, { root: document.getElementById("stageWrap"), rootMargin: "1200px 0px" });
+
+    const lazyThumbs = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        lazyThumbs.unobserve(e.target);
+        drawPage(e.target, e.target._page, 0.21).catch(() => {});
+      }
+    });
+
+    // IndexedDB Otomatik Taslak Yedekleme
+    const IDB_NAME = "AcroWebStudioDB";
+    const IDB_STORE = "drafts";
+
+    function openDraftDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveAutoDraft() {
+      const doc = activeDoc();
+      if (!doc || !doc.pdfBytes) return;
+      try {
+        const db = await openDraftDB();
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(
+          {
+            name: doc.name,
+            pdfBytes: doc.pdfBytes,
+            annotations: doc.annotations,
+            savedAt: Date.now()
+          },
+          "latest_draft"
+        );
+        tx.oncomplete = tx.onabort = () => db.close();
+      } catch (_) {}
+    }
+
+    async function checkSavedDraft() {
+      try {
+        const db = await openDraftDB();
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get("latest_draft");
+        req.onsuccess = () => {
+          if (req.result && req.result.pdfBytes) {
+            el("btnRestoreDraft").classList.remove("hidden");
+            el("btnRestoreDraft").textContent = `Son Taslağı Geri Yükle (${req.result.name})`;
+            el("btnRestoreDraft").onclick = () => runJob("Taslak açılıyor", async () => {
+              await openNewDocument(req.result.pdfBytes, String(req.result.name || "taslak.pdf"), Array.isArray(req.result.annotations) ? req.result.annotations.filter((a) => a && typeof a === "object") : []);
+              setStatus("Otomatik kaydedilen taslak geri yüklendi.");
+            });
+          }
+        };
+      } catch (_) {}
+    }
+
+    // Mobil Çekmece (Drawer / Bottom Sheet) Kontrolü
+    function openDrawer(side) {
+      closeDrawers();
+      el("drawerBackdrop").classList.add("open");
+      if (side === "left") el("leftDrawer").classList.add("drawer-open");
+      if (side === "right") el("rightDrawer").classList.add("drawer-open");
+    }
+
+    function closeDrawers() {
+      el("drawerBackdrop").classList.remove("open");
+      el("leftDrawer").classList.remove("drawer-open");
+      el("rightDrawer").classList.remove("drawer-open");
+    }
+
+    el("drawerBackdrop").addEventListener("click", closeDrawers);
+    el("btnCloseLeft").addEventListener("click", closeDrawers);
+    el("btnCloseRight").addEventListener("click", closeDrawers);
+
+    el("mobBtnPages").addEventListener("click", () => openDrawer("left"));
+    el("mobBtnProps").addEventListener("click", () => openDrawer("right"));
+    el("mobBtnEditText").addEventListener("click", () => {
+      setActiveTool("editText");
+      setStatus("Düzenlemek istediğiniz metne dokunun.");
+    });
+    el("mobBtnAddText").addEventListener("click", () => {
+      setActiveTool("text");
+      openDrawer("right");
+    });
+    el("mobBtnSave").addEventListener("click", () => el("btnSave").click());
+
+    // Türkçe UTF-8 Font Desteği
+    async function ensureCustomUtf8Font() {
+      if (appState.customFontBytes) return appState.customFontBytes;
+      try {
+        const fontUrl = "https://cdn.jsdelivr.net/gh/googlefonts/noto-fonts@main/hinted/ttf/NotoSans/NotoSans-Regular.ttf";
+        const resp = await fetch(fontUrl);
+        if (!resp.ok) throw new Error("Font indirilemedi");
+        appState.customFontBytes = await resp.arrayBuffer();
+        el("fontBadge").textContent = "UTF-8 Aktif";
+        el("fontBadge").className = "pill-ok";
+        return appState.customFontBytes;
+      } catch (_) {
+        el("fontBadge").textContent = "Standart Font";
+        el("fontBadge").className = "pill-warn";
+        return null;
+      }
+    }
+
+    function toAsciiFallback(str) {
+      const map = {
+        "ğ": "g", "Ğ": "G", "ü": "u", "Ü": "U", "ş": "s", "Ş": "S",
+        "ı": "i", "İ": "I", "ö": "o", "Ö": "O", "ç": "c", "Ç": "C",
+        "—": "-", "–": "-", "…": "..."
+      };
+      return String(str || "")
+        .replace(/[ğĞüÜşŞıİöÖçÇ—–…]/g, (c) => map[c] || c)
+        .replace(/[^\x20-\x7E]/g, "?");
+    }
+
+    async function embedSelectedFont(pdfDoc, family) {
+      if (family === "NotoSans" && window.fontkit) {
+        const bytes = await ensureCustomUtf8Font();
+        if (bytes) {
+          pdfDoc.registerFontkit(window.fontkit);
+          return { font: await pdfDoc.embedFont(bytes), isUtf8: true };
+        }
+      }
+      const { StandardFonts } = PDFLib;
+      const map = {
+        Helvetica: StandardFonts.Helvetica,
+        Times: StandardFonts.TimesRoman,
+        Courier: StandardFonts.Courier
+      };
+      return { font: await pdfDoc.embedFont(map[family] || StandardFonts.Helvetica), isUtf8: false };
+    }
+
+    function updateControlsState() {
+      const doc = activeDoc();
+      const hasDoc = Boolean(doc && doc.pdfJsDoc);
+      document.querySelectorAll("[data-req-doc]").forEach((btn) => { btn.disabled = !hasDoc; });
+      el("btnUndo").disabled = !hasDoc || doc.history.length === 0;
+      el("btnRedo").disabled = !hasDoc || doc.redoStack.length === 0;
+      el("emptyState").classList.toggle("hidden", hasDoc);
+      updateFloatingAnnotBar();
+    }
+
+    function updateFloatingAnnotBar() {
+      const doc = activeDoc();
+      const bar = el("annotFloatingBar");
+      if (!doc || !appState.selectedAnnotId) {
+        bar.classList.add("hidden");
+        return;
+      }
+      const item = doc.annotations.find((a) => a.id === appState.selectedAnnotId);
+      if (!item) {
+        appState.selectedAnnotId = null;
+        bar.classList.add("hidden");
+        return;
+      }
+      bar.classList.remove("hidden");
+      const canEditText = ["text", "sticky", "replacedText"].includes(item.type);
+      el("btnEditSelectedAnnot").classList.toggle("hidden", !canEditText);
+    }
+
+    el("btnDeselectAnnot").addEventListener("click", () => {
+      appState.selectedAnnotId = null;
+      renderAll();
+    });
+
+    el("btnDeleteSelectedAnnot").addEventListener("click", () => {
+      const doc = activeDoc();
+      if (!doc || !appState.selectedAnnotId) return;
+      pushHistory(doc);
+      doc.annotations = doc.annotations.filter((a) => a.id !== appState.selectedAnnotId);
+      appState.selectedAnnotId = null;
+      saveAutoDraft();
+      renderAll();
+      setStatus("Seçili öğe silindi.");
+    });
+
+    el("btnEditSelectedAnnot").addEventListener("click", () => {
+      const doc = activeDoc();
+      if (!doc || !appState.selectedAnnotId) return;
+      const item = doc.annotations.find((a) => a.id === appState.selectedAnnotId);
+      if (!item) return;
+      const updated = prompt("Metni düzenleyin:", item.text || "");
+      if (updated !== null && updated.trim() !== "") {
+        pushHistory(doc);
+        item.text = updated;
+        saveAutoDraft();
+        renderAll();
+        setStatus("Metin güncellendi.");
+      }
+    });
+
+    function pushHistory(doc) {
+      if (!doc) return;
+      // pdfBytes yerinde değiştirilmez, her işlemde yenisi atanır; kopya yerine başvuru yeter.
+      doc.history.push({
+        pdfBytes: doc.pdfBytes,
+        annotations: JSON.parse(JSON.stringify(doc.annotations))
+      });
+      if (doc.history.length > 30) doc.history.shift();
+      doc.redoStack = [];
+      updateControlsState();
+    }
+
+    async function undo() {
+      const doc = activeDoc();
+      if (job || !doc || !doc.history.length) return;
+      doc.redoStack.push({
+        pdfBytes: doc.pdfBytes,
+        annotations: JSON.parse(JSON.stringify(doc.annotations))
+      });
+      const prev = doc.history.pop();
+      doc.pdfBytes = prev.pdfBytes;
+      doc.annotations = prev.annotations;
+      appState.selectedAnnotId = null;
+      await reloadPdfJs(doc);
+      await renderAll();
+      saveAutoDraft();
+      setStatus("Geri alındı.");
+    }
+
+    async function redo() {
+      const doc = activeDoc();
+      if (job || !doc || !doc.redoStack.length) return;
+      doc.history.push({
+        pdfBytes: doc.pdfBytes,
+        annotations: JSON.parse(JSON.stringify(doc.annotations))
+      });
+      const next = doc.redoStack.pop();
+      doc.pdfBytes = next.pdfBytes;
+      doc.annotations = next.annotations;
+      appState.selectedAnnotId = null;
+      await reloadPdfJs(doc);
+      await renderAll();
+      saveAutoDraft();
+      setStatus("Yinelendi.");
+    }
+
+    async function reloadPdfJs(doc) {
+      if (!doc || !doc.pdfBytes) return;
+      const old = doc.pdfJsDoc;
+      doc.pdfJsDoc = await pdfjsLib.getDocument({ data: new Uint8Array(doc.pdfBytes) }).promise;
+      old?.destroy();
+      doc.currentPage = Math.max(1, Math.min(doc.currentPage, doc.pdfJsDoc.numPages));
+    }
+
+    async function computeFitWidthZoom(doc) {
+      if (!doc || !doc.pdfJsDoc) return 1.0;
+      const page = await doc.pdfJsDoc.getPage(doc.currentPage);
+      const baseVp = page.getViewport({ scale: 1.0 });
+      const stageWidth = Math.max(280, el("stageWrap").clientWidth - 24);
+      const fitScale = stageWidth / (baseVp.width * 1.25);
+      return Math.max(0.35, Math.min(2.2, Number(fitScale.toFixed(2))));
+    }
+
+    // Düğme olmayan tıklanabilir öğeler klavyeyle de kullanılabilsin.
+    function makeButton(node, label) {
+      node.tabIndex = 0;
+      node.setAttribute("role", "button");
+      if (label) node.setAttribute("aria-label", label);
+      node.addEventListener("keydown", (e) => {
+        if (e.target !== node || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        node.click();
+      });
+    }
+
+    function renderDocTabs() {
+      const bar = el("docTabsBar");
+      bar.innerHTML = "";
+      for (const d of appState.docs) {
+        const tab = document.createElement("div");
+        tab.className = "doc-tab" + (d.id === appState.activeDocId ? " active" : "");
+        const title = document.createElement("span");
+        title.className = "title";
+        title.title = title.textContent = d.name;
+        const close = document.createElement("span");
+        close.className = "close-tab";
+        close.textContent = "×";
+        makeButton(title);
+        makeButton(close, `${d.name}: kapat`);
+        tab.append(title, close);
+        tab.querySelector(".title").addEventListener("click", async () => {
+          appState.activeDocId = d.id;
+          appState.selectedAnnotId = null;
+          await renderAll();
+        });
+        tab.querySelector(".close-tab").addEventListener("click", async (e) => {
+          e.stopPropagation();
+          if (job) return;
+          appState.docs = appState.docs.filter((item) => item.id !== d.id);
+          d.pdfJsDoc?.destroy();
+          if (appState.activeDocId === d.id) {
+            appState.activeDocId = appState.docs[0]?.id || null;
+          }
+          if (!appState.activeDocId) el("pagesContainer").innerHTML = "";
+          await renderAll();
+        });
+        bar.appendChild(tab);
+      }
+    }
+
+    async function openNewDocument(bytes, name = "belge.pdf", initialAnnotations = []) {
+      try {
+        const docObj = {
+          id: crypto.randomUUID(),
+          name,
+          pdfBytes: new Uint8Array(bytes),
+          pdfJsDoc: null,
+          currentPage: 1,
+          zoom: 1.0,
+          annotations: initialAnnotations,
+          history: [],
+          redoStack: []
+        };
+        await reloadPdfJs(docObj);
+        docObj.zoom = await computeFitWidthZoom(docObj);
+        appState.docs.push(docObj);
+        appState.activeDocId = docObj.id;
+        appState.selectedAnnotId = null;
+        await renderAll();
+        saveAutoDraft();
+        setStatus(`Açıldı: ${name} (${docObj.pdfJsDoc.numPages} sayfa, ${formatBytes(docObj.pdfBytes.length)})`);
+      } catch (err) {
+        throw new Error(`${name} açılamadı. ${describeError(err)}`);
+      }
+    }
+
+    async function readPdfFile(file) {
+      if (!file.size) throw new Error(`${file.name}: dosya boş (0 bayt).`);
+      if (file.size > MAX_FILE_BYTES) throw new Error(`${file.name}: çok büyük (${formatBytes(file.size)}, en fazla 200 MB).`);
+      const head = new TextDecoder("latin1").decode(await file.slice(0, 1024).arrayBuffer());
+      if (!head.includes("%PDF-")) throw new Error(`${file.name}: PDF dosyası değil ya da bozuk.`);
+      return new Uint8Array(await file.arrayBuffer());
+    }
+
+    // Bozuk dosya diğerlerini durdurmaz; hatalar sonda toplu gösterilir.
+    function openFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      return runJob("PDF açılıyor", async (step) => {
+        const problems = [];
+        for (let i = 0; i < files.length; i++) {
+          await step(i, files.length, `Açılıyor ${i + 1}/${files.length}: ${files[i].name}`);
+          try {
+            await openNewDocument(await readPdfFile(files[i]), files[i].name);
+          } catch (err) {
+            problems.push(err.message);
+          }
+        }
+        if (problems.length) return `${files.length - problems.length}/${files.length} dosya açıldı. ${problems.join(" ")}`;
+      });
+    }
+
+    async function createSamplePdf() {
+      const { PDFDocument, rgb } = PDFLib;
+      const pdfDoc = await PDFDocument.create();
+      const { font, isUtf8 } = await embedSelectedFont(pdfDoc, "NotoSans");
+      const wrap = (t) => (isUtf8 ? t : toAsciiFallback(t));
+
+      const samplePages = [
+        {
+          title: "AcroWeb Studio Ultimate v4.0 — Örnek Sözleşme (Sayfa 1)",
+          lines: [
+            "Kurum Adı: Anadolu Dijital Çözümler A.Ş.",
+            "Sözleşme No: #2026-MOB-904 — Tarih: 14 Aralık 2026",
+            "Bu satıra 'Metni Düzenle' moduyla dokunarak doğrudan değiştirebilirsiniz.",
+            "Türkçe UTF-8 testi: ğ, ü, ş, ı, İ, ö, ç karakterleri %100 desteklenir."
+          ]
+        },
+        {
+          title: "Ödeme ve Onay Sayfası (Sayfa 2)",
+          lines: [
+            "Toplam Hizmet Bedeli: 185.000,00 TL + KDV",
+            "Onay Durumu: İnceleme Tamamlandı — Parmakla E-İmza atabilirsiniz."
+          ]
+        }
+      ];
+
+      for (const sp of samplePages) {
+        const page = pdfDoc.addPage([595, 842]);
+        page.drawText(wrap(sp.title), { x: 44, y: 780, size: 15, font, color: rgb(0.12, 0.28, 0.68) });
+        sp.lines.forEach((ln, idx) => {
+          page.drawText(wrap(ln), { x: 44, y: 735 - idx * 30, size: 12, font, color: rgb(0.12, 0.14, 0.18) });
+        });
+      }
+
+      const bytes = await pdfDoc.save();
+      await openNewDocument(bytes, "ornek-mobil-belge.pdf");
+    }
+
+    let renderRun = 0;
+
+    async function renderAll() {
+      const run = ++renderRun;
+      renderDocTabs();
+      updateControlsState();
+      const doc = activeDoc();
+      if (!doc || !doc.pdfJsDoc) {
+        el("pageCounter").textContent = "0/0";
+        el("docInfo").textContent = "Belge yüklenmedi";
+        el("tab-pages").replaceChildren();
+        el("tab-pages")._source = null;
+        return;
+      }
+
+      const total = doc.pdfJsDoc.numPages;
+      el("pageCounter").textContent = `${doc.currentPage}/${total}`;
+      el("zoomLabel").textContent = `${Math.round(doc.zoom * 100)}%`;
+      el("docInfo").textContent = `${doc.name} • ${total} sayfa`;
+
+      // Art arda gelen çizimlerden yalnızca sonuncusu ekrana yazılır.
+      renderCommentsList(doc);
+      try {
+        await renderThumbnails(doc, run);
+        await renderMainPages(doc, run);
+      } catch (err) {
+        if (run === renderRun) throw err;
+      }
+    }
+
+    async function renderThumbnails(doc, run) {
+      const container = el("tab-pages");
+      const source = doc.pdfJsDoc;
+      if (container._source === source) {
+        highlightActiveThumbnail(doc.currentPage);
+        return;
+      }
+      const cards = document.createDocumentFragment();
+      for (let p = 1; p <= doc.pdfJsDoc.numPages; p++) {
+        const page = await source.getPage(p);
+        if (run !== renderRun) return;
+        const vp = page.getViewport({ scale: 0.21 });
+        const card = document.createElement("div");
+        card.className = "thumb-card" + (p === doc.currentPage ? " selected" : "");
+        card.draggable = true;
+        card.dataset.page = p;
+        makeButton(card, `Sayfa ${p}`);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        canvas._page = page;
+
+        const meta = document.createElement("div");
+        meta.className = "thumb-meta";
+        meta.innerHTML = `<span>Sayfa ${p}</span><span>${page.rotate}°</span>`;
+
+        // Mobilde sürükle-bırak alternatifi: Yukarı / Aşağı taşıma butonları
+        const moveRow = document.createElement("div");
+        moveRow.className = "row";
+        moveRow.style.width = "100%";
+        const btnUp = document.createElement("button");
+        btnUp.textContent = "↑";
+        btnUp.setAttribute("aria-label", `Sayfa ${p}: yukarı taşı`);
+        btnUp.disabled = p === 1;
+        btnUp.onclick = (e) => { e.stopPropagation(); runJob("Sayfa taşınıyor", () => movePage(p, p - 1)); };
+        const btnDown = document.createElement("button");
+        btnDown.textContent = "↓";
+        btnDown.setAttribute("aria-label", `Sayfa ${p}: aşağı taşı`);
+        btnDown.disabled = p === doc.pdfJsDoc.numPages;
+        btnDown.onclick = (e) => { e.stopPropagation(); runJob("Sayfa taşınıyor", () => movePage(p, p + 1)); };
+        moveRow.appendChild(btnUp);
+        moveRow.appendChild(btnDown);
+
+        card.appendChild(canvas);
+        card.appendChild(meta);
+        card.appendChild(moveRow);
+
+        card.addEventListener("click", () => {
+          doc.currentPage = p;
+          highlightActiveThumbnail(p);
+          closeDrawers();
+          document.getElementById(`page-box-${p}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+
+        card.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", String(p)));
+        card.addEventListener("dragover", (e) => { e.preventDefault(); card.classList.add("drag-over"); });
+        card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
+        card.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          card.classList.remove("drag-over");
+          const fromPage = Number(e.dataTransfer.getData("text/plain"));
+          if (fromPage && fromPage !== p) runJob("Sayfa taşınıyor", () => movePage(fromPage, p));
+        });
+
+        cards.appendChild(card);
+      }
+      container.querySelectorAll("canvas").forEach((c) => { lazyThumbs.unobserve(c); releaseCanvas(c); });
+      container.replaceChildren(cards);
+      container._source = source;
+      container.querySelectorAll("canvas").forEach((c) => lazyThumbs.observe(c));
+    }
+
+    function highlightActiveThumbnail(pageNum) {
+      const doc = activeDoc();
+      el("pageCounter").textContent = `${pageNum}/${doc?.pdfJsDoc?.numPages || 0}`;
+      document.querySelectorAll(".thumb-card").forEach((c) => {
+        c.classList.toggle("selected", Number(c.dataset.page) === pageNum);
+      });
+    }
+
+    let pageObserver = null;
+    function setupScrollObserver() {
+      if (pageObserver) pageObserver.disconnect();
+      pageObserver = new IntersectionObserver(
+        (entries) => {
+          const doc = activeDoc();
+          if (!doc) return;
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              const p = Number(entry.target.dataset.page);
+              if (p && p !== doc.currentPage) {
+                doc.currentPage = p;
+                highlightActiveThumbnail(p);
+              }
+            }
+          }
+        },
+        { root: el("stageWrap"), threshold: 0.45 }
+      );
+      document.querySelectorAll(".page-box").forEach((box) => pageObserver.observe(box));
+    }
+
+    async function renderMainPages(doc, run) {
+      const container = el("pagesContainer");
+      const old = new Map(Array.from(container.querySelectorAll(".page-canvas"), (c) => [Number(c.parentNode.dataset.page), c]));
+      const reusable = container._source === doc.pdfJsDoc && container._zoom === doc.zoom;
+      const source = doc.pdfJsDoc;
+      const zoom = doc.zoom;
+      const boxes = document.createDocumentFragment();
+      const pages = [];
+
+      for (let p = 1; p <= doc.pdfJsDoc.numPages; p++) {
+        const page = await source.getPage(p);
+        const vp = page.getViewport({ scale: zoom * 1.25 });
+
+        const box = document.createElement("div");
+        box.className = "page-box";
+        box.id = `page-box-${p}`;
+        box.dataset.page = p;
+        box.style.width = `${vp.width}px`;
+        box.style.height = `${vp.height}px`;
+
+        const existingLayer = document.createElement("div");
+        existingLayer.className = "existing-text-layer" + (appState.tool === "editText" ? " active-edit" : "");
+        if (appState.tool === "editText") {
+          await renderExistingTextBlocks(existingLayer, page, p, vp, doc);
+        }
+
+        const overlay = document.createElement("div");
+        const isDrawMode = !["select", "editText"].includes(appState.tool);
+        overlay.className = "overlay-layer" + (isDrawMode ? " interactive" : "");
+        overlay.dataset.page = p;
+
+        attachOverlayPointerHandlers(overlay, p, vp);
+        renderPageAnnotations(overlay, p, vp, doc);
+
+        box.appendChild(existingLayer);
+        box.appendChild(overlay);
+        boxes.appendChild(box);
+        pages.push(page);
+        if (run !== renderRun) return;
+      }
+
+      Array.from(boxes.children).forEach((box, i) => {
+        let canvas = reusable && old.get(i + 1);
+        if (!canvas) {
+          canvas = document.createElement("canvas");
+          canvas.className = "page-canvas";
+          canvas.width = canvas.height = 0;
+          canvas._page = pages[i];
+          canvas._scale = zoom * 1.25;
+        }
+        box.prepend(canvas);
+      });
+      if (!reusable) old.forEach((c) => { lazyPages.unobserve(c); releaseCanvas(c); });
+      container.replaceChildren(boxes);
+      container._source = source;
+      container._zoom = zoom;
+      if (!reusable) container.querySelectorAll(".page-canvas").forEach((c) => lazyPages.observe(c));
+      setupScrollObserver();
+    }
+
+    async function renderExistingTextBlocks(layer, page, pageNum, vp, doc) {
+      const content = await page.getTextContent();
+      for (const item of content.items) {
+        if (!item.str || !item.str.trim()) continue;
+        const tx = pdfjsLib.Util.transform(vp.transform, item.transform);
+        const fontHeight = Math.hypot(tx[2], tx[3]);
+        const left = tx[4];
+        const top = tx[5] - fontHeight;
+        const width = Math.max(28, item.width * vp.scale);
+        const height = Math.max(18, fontHeight * 1.22);
+
+        const block = document.createElement("div");
+        block.className = "pdf-text-block";
+        block.style.left = `${left}px`;
+        block.style.top = `${top}px`;
+        block.style.width = `${width}px`;
+        block.style.height = `${height}px`;
+
+        makeButton(block, `Düzenle: ${item.str}`);
+        const openEditor = (e) => {
+          e.stopPropagation();
+          appState.editingBlockContext = {
+            page: pageNum,
+            x: left / vp.width,
+            y: top / vp.height,
+            w: (width + 8) / vp.width,
+            h: (height + 4) / vp.height,
+            originalText: item.str,
+            fontSize: Math.max(8, Math.round(fontHeight / (doc.zoom * 1.25)))
+          };
+          el("modalTextEditor").value = item.str;
+          el("modalFontSize").value = appState.editingBlockContext.fontSize;
+          el("editTextModal").classList.remove("hidden");
+          setTimeout(() => el("modalTextEditor").focus());
+        };
+        block.addEventListener("pointerdown", openEditor);
+        block.addEventListener("click", openEditor);
+
+        layer.appendChild(block);
+      }
+    }
+
+    // Birleşik Pointer Events (Mouse + Touch + Kalem)
+    function attachOverlayPointerHandlers(overlay, pageNum, vp) {
+      let drawing = false;
+      let startX = 0, startY = 0;
+      let currentPoints = [];
+      let draftEl = null;
+
+      overlay.addEventListener("pointerdown", (e) => {
+        if (e.target !== overlay) return;
+        const doc = activeDoc();
+        if (!doc || ["select", "editText"].includes(appState.tool)) return;
+
+        overlay.setPointerCapture(e.pointerId);
+        doc.currentPage = pageNum;
+        highlightActiveThumbnail(pageNum);
+
+        const rect = overlay.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / vp.width;
+        const ny = (e.clientY - rect.top) / vp.height;
+        const color = el("colorPicker").value;
+        const bgColor = el("bgFillCheck").checked ? el("bgColorPicker").value : null;
+        const size = Number(el("fontSizeInput").value) || 15;
+        const fontFamily = el("fontFamilySelect").value;
+
+        if (appState.pendingImageDataUrl) {
+          pushHistory(doc);
+          const id = crypto.randomUUID();
+          doc.annotations.push({
+            id, page: pageNum, type: "image",
+            x: nx, y: ny, w: 0.28, h: 0.14,
+            imgData: appState.pendingImageDataUrl
+          });
+          appState.pendingImageDataUrl = null;
+          appState.selectedAnnotId = id;
+          saveAutoDraft();
+          renderAll();
+          setStatus("Görsel yerleştirildi.");
+          return;
+        }
+
+        if (appState.tool === "sign") {
+          if (!appState.signatureDataUrl) {
+            openDrawer("right");
+            setStatus("Önce imza çizin veya yazıdan üretip 'İmzayı Seç'e dokunun.");
+            return;
+          }
+          pushHistory(doc);
+          const id = crypto.randomUUID();
+          doc.annotations.push({
+            id, page: pageNum, type: "image",
+            x: nx, y: ny, w: 0.25, h: 0.1,
+            imgData: appState.signatureDataUrl
+          });
+          appState.selectedAnnotId = id;
+          saveAutoDraft();
+          renderAll();
+          setStatus("E-İmza yerleştirildi.");
+          return;
+        }
+
+        if (appState.tool === "stamp") {
+          pushHistory(doc);
+          const id = crypto.randomUUID();
+          doc.annotations.push({
+            id, page: pageNum, type: "stamp",
+            x: nx, y: ny, w: 0.26, h: 0.065,
+            text: el("stampSelect").value,
+            color
+          });
+          appState.selectedAnnotId = id;
+          saveAutoDraft();
+          renderAll();
+          setStatus("Kaşe eklendi.");
+          return;
+        }
+
+        if (appState.tool === "formText") {
+          pushHistory(doc);
+          const id = crypto.randomUUID();
+          doc.annotations.push({
+            id, page: pageNum, type: "formText",
+            x: nx, y: ny, w: 0.3, h: 0.05,
+            text: el("textInput").value.trim() || "Form Alanı"
+          });
+          appState.selectedAnnotId = id;
+          saveAutoDraft();
+          renderAll();
+          setStatus("Form metin alanı eklendi.");
+          return;
+        }
+
+        if (appState.tool === "text" || appState.tool === "sticky") {
+          const defaultLabel = appState.tool === "sticky" ? "Not" : "Yeni Metin";
+          const txt = el("textInput").value.trim() || defaultLabel;
+          pushHistory(doc);
+          const id = crypto.randomUUID();
+          doc.annotations.push({
+            id, page: pageNum, type: appState.tool,
+            x: nx, y: ny, w: 0.3, h: 0.06,
+            text: txt, color, bgColor, size, fontFamily
+          });
+          appState.selectedAnnotId = id;
+          saveAutoDraft();
+          renderAll();
+          setStatus(appState.tool === "sticky" ? "Not eklendi." : "Metin eklendi.");
+          return;
+        }
+
+        const dragTools = ["highlight", "underline", "strike", "rect", "ellipse", "arrow", "redact", "draw"];
+        if (dragTools.includes(appState.tool)) {
+          drawing = true;
+          startX = nx;
+          startY = ny;
+          currentPoints = [{ x: nx, y: ny }];
+          if (appState.tool !== "draw") {
+            draftEl = document.createElement("div");
+            draftEl.className = "draft-rect";
+            draftEl.style.left = `${nx * vp.width}px`;
+            draftEl.style.top = `${ny * vp.height}px`;
+            overlay.appendChild(draftEl);
+          }
+        }
+      });
+
+      overlay.addEventListener("pointermove", (e) => {
+        if (!drawing) return;
+        const rect = overlay.getBoundingClientRect();
+        const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / vp.width));
+        const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / vp.height));
+
+        if (appState.tool === "draw") {
+          currentPoints.push({ x: nx, y: ny });
+        } else if (draftEl) {
+          draftEl.style.left = `${Math.min(startX, nx) * vp.width}px`;
+          draftEl.style.top = `${Math.min(startY, ny) * vp.height}px`;
+          draftEl.style.width = `${Math.abs(nx - startX) * vp.width}px`;
+          draftEl.style.height = `${Math.abs(ny - startY) * vp.height}px`;
+        }
+      });
+
+      const finishStroke = (e) => {
+        if (!drawing) return;
+        drawing = false;
+        if (draftEl) { draftEl.remove(); draftEl = null; }
+        const doc = activeDoc();
+        if (!doc) return;
+
+        const rect = overlay.getBoundingClientRect();
+        const endX = Math.max(0, Math.min(1, (e.clientX - rect.left) / vp.width));
+        const endY = Math.max(0, Math.min(1, (e.clientY - rect.top) / vp.height));
+        const color = el("colorPicker").value;
+
+        pushHistory(doc);
+        const id = crypto.randomUUID();
+        if (appState.tool === "draw" && currentPoints.length > 1) {
+          doc.annotations.push({ id, page: pageNum, type: "draw", color, points: currentPoints });
+        } else if (appState.tool === "arrow") {
+          doc.annotations.push({ id, page: pageNum, type: "arrow", x1: startX, y1: startY, x2: endX, y2: endY, color });
+        } else {
+          const x = Math.min(startX, endX);
+          const y = Math.min(startY, endY);
+          const w = Math.max(0.04, Math.abs(endX - startX));
+          const h = Math.max(0.02, Math.abs(endY - startY));
+          doc.annotations.push({ id, page: pageNum, type: appState.tool, x, y, w, h, color });
+        }
+        appState.selectedAnnotId = id;
+        saveAutoDraft();
+        renderAll();
+      };
+
+      overlay.addEventListener("pointerup", finishStroke);
+      overlay.addEventListener("pointercancel", finishStroke);
+    }
+
+    function renderPageAnnotations(overlay, pageNum, vp, doc) {
+      const items = doc.annotations.filter((a) => a.page === pageNum);
+      for (const a of items) {
+        if (a.type === "draw" && a.points?.length) {
+          const svg = createFullSvg(vp);
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          const d = a.points.map((pt, i) => `${i === 0 ? "M" : "L"} ${pt.x * vp.width} ${pt.y * vp.height}`).join(" ");
+          path.setAttribute("d", d);
+          path.setAttribute("stroke", a.color);
+          path.setAttribute("stroke-width", "2.5");
+          path.setAttribute("stroke-linecap", "round");
+          path.setAttribute("fill", "none");
+          svg.appendChild(path);
+          overlay.appendChild(svg);
+          continue;
+        }
+
+        if (a.type === "arrow") {
+          const svg = createFullSvg(vp);
+          const x1 = a.x1 * vp.width, y1 = a.y1 * vp.height;
+          const x2 = a.x2 * vp.width, y2 = a.y2 * vp.height;
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", x1); line.setAttribute("y1", y1);
+          line.setAttribute("x2", x2); line.setAttribute("y2", y2);
+          line.setAttribute("stroke", a.color);
+          line.setAttribute("stroke-width", "2.5");
+          svg.appendChild(line);
+
+          // Ok Başlığı (Arrowhead)
+          const angle = Math.atan2(y2 - y1, x2 - x1);
+          const headLen = 12;
+          const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+          const p1 = `${x2},${y2}`;
+          const p2 = `${x2 - headLen * Math.cos(angle - Math.PI / 6)},${y2 - headLen * Math.sin(angle - Math.PI / 6)}`;
+          const p3 = `${x2 - headLen * Math.cos(angle + Math.PI / 6)},${y2 - headLen * Math.sin(angle + Math.PI / 6)}`;
+          poly.setAttribute("points", `${p1} ${p2} ${p3}`);
+          poly.setAttribute("fill", a.color);
+          svg.appendChild(poly);
+
+          overlay.appendChild(svg);
+          continue;
+        }
+
+        const node = document.createElement("div");
+        node.className = "annot-item" + (a.id === appState.selectedAnnotId ? " selected-annot" : "");
+        node.style.left = `${a.x * vp.width}px`;
+        node.style.top = `${a.y * vp.height}px`;
+
+        if (a.type === "text" || a.type === "replacedText") {
+          if (a.type === "replacedText") {
+            node.style.width = `${a.w * vp.width}px`;
+            node.style.minHeight = `${a.h * vp.height}px`;
+            node.style.background = a.maskColor || "#ffffff";
+            node.style.padding = "2px 4px";
+          } else if (a.bgColor) {
+            node.style.background = a.bgColor;
+            node.style.padding = "2px 6px";
+            node.style.borderRadius = "4px";
+          }
+          node.textContent = a.text;
+          node.style.color = a.color;
+          node.style.fontSize = `${(a.size || 15) * doc.zoom * 1.2}px`;
+          node.style.whiteSpace = "pre-wrap";
+        } else if (a.type === "sticky") {
+          node.textContent = `📌 ${a.text}`;
+          node.style.background = "#fef08a";
+          node.style.color = "#1e293b";
+          node.style.padding = "5px 9px";
+          node.style.borderRadius = "6px";
+          node.style.boxShadow = "0 2px 6px rgba(0,0,0,0.28)";
+        } else if (a.type === "highlight") {
+          node.style.width = `${a.w * vp.width}px`;
+          node.style.height = `${a.h * vp.height}px`;
+          node.style.background = "#facc1566";
+        } else if (a.type === "underline") {
+          node.style.width = `${a.w * vp.width}px`;
+          node.style.height = `${a.h * vp.height}px`;
+          node.style.borderBottom = `2.5px solid ${a.color}`;
+        } else if (a.type === "strike") {
+          node.style.width = `${a.w * vp.width}px`;
+          node.style.height = `${a.h * vp.height / 2}px`;
+          node.style.borderBottom = `2.5px solid ${a.color}`;
+        } else if (a.type === "rect") {
+          node.style.width = `${a.w * vp.width}px`;
+          node.style.height = `${a.h * vp.height}px`;
+          node.style.border = `2.5px solid ${a.color}`;
+        } else if (a.type === "ellipse") {
+          node.style.width = `${a.w * vp.width}px`;
+          node.style.height = `${a.h * vp.height}px`;
+          node.style.border = `2.5px solid ${a.color}`;
+          node.style.borderRadius = "50%";
+        } else if (a.type === "redact") {
+          node.style.width = `${a.w * vp.width}px`;
+          node.style.height = `${a.h * vp.height}px`;
+          node.style.background = "#000000";
+        } else if (a.type === "stamp") {
+          node.style.width = `${a.w * vp.width}px`;
+          node.style.height = `${a.h * vp.height}px`;
+          node.style.border = `2.5px solid ${a.color}`;
+          node.style.color = a.color;
+          node.style.fontWeight = "800";
+          node.style.display = "flex";
+          node.style.alignItems = "center";
+          node.style.justifyContent = "center";
+          node.style.borderRadius = "6px";
+          node.textContent = a.text;
+        } else if (a.type === "formText") {
+          node.style.width = `${a.w * vp.width}px`;
+          node.style.height = `${a.h * vp.height}px`;
+          node.style.border = "1.5px solid #2563eb";
+          node.style.background = "rgba(219, 234, 254, 0.75)";
+          node.style.color = "#1e3a8a";
+          node.style.padding = "4px 6px";
+          node.style.fontSize = "12px";
+          node.textContent = `[Form] ${a.text}`;
+        } else if (a.type === "image" && a.imgData) {
+          const img = document.createElement("img");
+          img.src = a.imgData;
+          img.style.width = `${a.w * vp.width}px`;
+          img.style.height = `${a.h * vp.height}px`;
+          img.draggable = false;
+          node.appendChild(img);
+        }
+
+        // Köşe Boyutlandırma Tutamacı (Resize Handle)
+        if (typeof a.w === "number" && typeof a.h === "number") {
+          const handle = document.createElement("div");
+          handle.className = "resize-handle";
+          handle.addEventListener("pointerdown", (e) => {
+            e.stopPropagation();
+            handle.setPointerCapture(e.pointerId);
+            pushHistory(doc);
+            const startX = e.clientX, startY = e.clientY;
+            const origW = a.w, origH = a.h;
+
+            const onResizeMove = (mv) => {
+              const dw = (mv.clientX - startX) / vp.width;
+              const dh = (mv.clientY - startY) / vp.height;
+              a.w = Math.max(0.04, Math.min(0.95 - a.x, origW + dw));
+              a.h = Math.max(0.025, Math.min(0.95 - a.y, origH + dh));
+              node.style.width = `${a.w * vp.width}px`;
+              node.style.height = `${a.h * vp.height}px`;
+              const img = node.querySelector("img");
+              if (img) {
+                img.style.width = `${a.w * vp.width}px`;
+                img.style.height = `${a.h * vp.height}px`;
+              }
+            };
+
+            const onResizeUp = () => {
+              handle.removeEventListener("pointermove", onResizeMove);
+              handle.removeEventListener("pointerup", onResizeUp);
+              saveAutoDraft();
+            };
+
+            handle.addEventListener("pointermove", onResizeMove);
+            handle.addEventListener("pointerup", onResizeUp);
+          });
+          node.appendChild(handle);
+        }
+
+        // Dokunmatik & Fare Sürükleme + Seçim
+        node.addEventListener("pointerdown", (e) => {
+          if (e.target.classList.contains("resize-handle")) return;
+          e.stopPropagation();
+          node.setPointerCapture(e.pointerId);
+          appState.selectedAnnotId = a.id;
+          updateFloatingAnnotBar();
+          document.querySelectorAll(".annot-item").forEach((elItem) => elItem.classList.remove("selected-annot"));
+          node.classList.add("selected-annot");
+
+          const startClientX = e.clientX;
+          const startClientY = e.clientY;
+          const origX = a.x;
+          const origY = a.y;
+          let moved = false;
+
+          const onMove = (mv) => {
+            const dx = (mv.clientX - startClientX) / vp.width;
+            const dy = (mv.clientY - startClientY) / vp.height;
+            if (Math.abs(dx) > 0.003 || Math.abs(dy) > 0.003) {
+              if (!moved) { pushHistory(doc); moved = true; }
+              a.x = Math.max(0, Math.min(0.95, origX + dx));
+              a.y = Math.max(0, Math.min(0.95, origY + dy));
+              node.style.left = `${a.x * vp.width}px`;
+              node.style.top = `${a.y * vp.height}px`;
+            }
+          };
+
+          const onUp = () => {
+            node.removeEventListener("pointermove", onMove);
+            node.removeEventListener("pointerup", onUp);
+            if (moved) saveAutoDraft();
+          };
+
+          node.addEventListener("pointermove", onMove);
+          node.addEventListener("pointerup", onUp);
+        });
+
+        overlay.appendChild(node);
+      }
+    }
+
+    function createFullSvg(vp) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", `0 0 ${vp.width} ${vp.height}`);
+      svg.style.position = "absolute";
+      svg.style.inset = "0";
+      svg.style.width = "100%";
+      svg.style.height = "100%";
+      svg.style.pointerEvents = "none";
+      return svg;
+    }
+
+    function renderCommentsList(doc) {
+      const list = el("commentsList");
+      list.innerHTML = "";
+      const notes = doc.annotations.filter((a) => ["sticky", "text", "replacedText", "stamp"].includes(a.type));
+      if (!notes.length) {
+        list.innerHTML = `<p class="hint">Henüz not, kaşe veya metin eklenmedi.</p>`;
+        return;
+      }
+      for (const n of notes) {
+        const item = document.createElement("div");
+        item.className = "comment-item";
+        const head = document.createElement("strong");
+        head.textContent = `Sayfa ${n.page} • ${n.type}`;
+        const body = document.createElement("span");
+        body.textContent = n.text || "";
+        item.append(head, body);
+        makeButton(item);
+        item.addEventListener("click", () => {
+          doc.currentPage = n.page;
+          highlightActiveThumbnail(n.page);
+          closeDrawers();
+          document.getElementById(`page-box-${n.page}`)?.scrollIntoView({ behavior: "smooth" });
+        });
+        list.appendChild(item);
+      }
+    }
+
+    // Mevcut Metin Modal Kaydetme (Otomatik Taşma / Boyut Uyarlama ile)
+    el("btnCancelModal").addEventListener("click", () => el("editTextModal").classList.add("hidden"));
+    el("btnSaveModal").addEventListener("click", async () => {
+      const doc = activeDoc();
+      const ctx = appState.editingBlockContext;
+      if (!doc || !ctx) return;
+
+      const newText = el("modalTextEditor").value;
+      let finalSize = Number(el("modalFontSize").value) || ctx.fontSize;
+      let finalW = ctx.w;
+
+      if (el("modalAutoFitCheck").checked && ctx.originalText && newText.length > ctx.originalText.length) {
+        const ratio = ctx.originalText.length / newText.length;
+        finalW = Math.min(0.92 - ctx.x, ctx.w / Math.max(0.55, ratio));
+        if (newText.length > ctx.originalText.length * 1.4) {
+          finalSize = Math.max(8, Math.round(finalSize * 0.85));
+        }
+      }
+
+      pushHistory(doc);
+      const id = crypto.randomUUID();
+      doc.annotations.push({
+        id,
+        page: ctx.page,
+        type: "replacedText",
+        x: ctx.x,
+        y: ctx.y,
+        w: finalW,
+        h: ctx.h,
+        text: newText,
+        size: finalSize,
+        color: el("modalTextColor").value,
+        maskColor: el("modalMaskColor").value
+      });
+
+      appState.selectedAnnotId = id;
+      el("editTextModal").classList.add("hidden");
+      appState.editingBlockContext = null;
+      saveAutoDraft();
+      await renderAll();
+      setStatus("Mevcut PDF metni güncellendi.");
+    });
+
+    // Kalıcı Redaksiyon / Sayfa Düzleştirme (Flatten)
+    async function flattenAllPages(step) {
+      const doc = activeDoc();
+      if (!doc) return;
+      const finalBytes = await buildFinalPdfBytes(doc);
+      const { PDFDocument } = PDFLib;
+      const flatPdf = await PDFDocument.create();
+      const q = outQuality();
+
+      await withPdfJs(finalBytes, async (tempDoc) => {
+        for (let p = 1; p <= tempDoc.numPages; p++) {
+          await step(p - 1, tempDoc.numPages);
+          const page = await tempDoc.getPage(p);
+          const jpg = await pageToBlob(page, 2.0 * q.scale, "image/jpeg", q.jpg);
+          const jpgImg = await flatPdf.embedJpg(await jpg.arrayBuffer());
+          const origVp = page.getViewport({ scale: 1.0 });
+          const newPage = flatPdf.addPage([origVp.width, origVp.height]);
+          newPage.drawImage(jpgImg, { x: 0, y: 0, width: origVp.width, height: origVp.height });
+        }
+      });
+
+      pushHistory(doc);
+      doc.pdfBytes = await flatPdf.save();
+      doc.annotations = [];
+      appState.selectedAnnotId = null;
+      await reloadPdfJs(doc);
+      await renderAll();
+      saveAutoDraft();
+      return `Sayfalar kalıcı olarak düzleştirildi (${formatBytes(doc.pdfBytes.length)}); alttaki metin katmanı temizlendi.`;
+    }
+
+    // Sayfa İşlemleri
+    async function rotatePage(delta) {
+      const doc = activeDoc();
+      if (!doc) return;
+      pushHistory(doc);
+      const { PDFDocument, degrees } = PDFLib;
+      const pdfDoc = await PDFDocument.load(doc.pdfBytes);
+      const page = pdfDoc.getPage(doc.currentPage - 1);
+      const nextRot = (page.getRotation().angle + delta + 360) % 360;
+      page.setRotation(degrees(nextRot));
+      doc.pdfBytes = await pdfDoc.save();
+      await reloadPdfJs(doc);
+      await renderAll();
+      saveAutoDraft();
+      setStatus(`Sayfa ${doc.currentPage} döndürüldü (${nextRot}°).`);
+    }
+
+    async function duplicatePage() {
+      const doc = activeDoc();
+      if (!doc) return;
+      pushHistory(doc);
+      const { PDFDocument } = PDFLib;
+      const pdfDoc = await PDFDocument.load(doc.pdfBytes);
+      const [copied] = await pdfDoc.copyPages(pdfDoc, [doc.currentPage - 1]);
+      pdfDoc.insertPage(doc.currentPage, copied);
+      doc.pdfBytes = await pdfDoc.save();
+      await reloadPdfJs(doc);
+      await renderAll();
+      saveAutoDraft();
+      setStatus(`Sayfa ${doc.currentPage} çoğaltıldı.`);
+    }
+
+    async function deletePage() {
+      const doc = activeDoc();
+      if (!doc) return;
+      if (doc.pdfJsDoc.numPages <= 1) {
+        setStatus("Belgede en az 1 sayfa kalmalıdır.");
+        return;
+      }
+      pushHistory(doc);
+      const { PDFDocument } = PDFLib;
+      const pdfDoc = await PDFDocument.load(doc.pdfBytes);
+      pdfDoc.removePage(doc.currentPage - 1);
+      doc.annotations = doc.annotations
+        .filter((a) => a.page !== doc.currentPage)
+        .map((a) => (a.page > doc.currentPage ? { ...a, page: a.page - 1 } : a));
+      doc.pdfBytes = await pdfDoc.save();
+      await reloadPdfJs(doc);
+      await renderAll();
+      saveAutoDraft();
+      setStatus("Sayfa silindi.");
+    }
+
+    async function addBlankPage() {
+      const doc = activeDoc();
+      if (!doc) return;
+      pushHistory(doc);
+      const { PDFDocument } = PDFLib;
+      const pdfDoc = await PDFDocument.load(doc.pdfBytes);
+      pdfDoc.addPage([595, 842]);
+      doc.pdfBytes = await pdfDoc.save();
+      await reloadPdfJs(doc);
+      await renderAll();
+      saveAutoDraft();
+      setStatus("Boş sayfa eklendi.");
+    }
+
+    async function movePage(fromPage, toPage) {
+      const doc = activeDoc();
+      if (!doc) return;
+      pushHistory(doc);
+      const { PDFDocument } = PDFLib;
+      const pdfDoc = await PDFDocument.load(doc.pdfBytes);
+      const total = pdfDoc.getPageCount();
+      const order = Array.from({ length: total }, (_, i) => i);
+      const [moved] = order.splice(fromPage - 1, 1);
+      order.splice(toPage - 1, 0, moved);
+
+      const newDoc = await PDFDocument.create();
+      const copied = await newDoc.copyPages(pdfDoc, order);
+      copied.forEach((pg) => newDoc.addPage(pg));
+
+      doc.annotations = doc.annotations.map((a) => {
+        if (a.page === fromPage) return { ...a, page: toPage };
+        if (fromPage < toPage && a.page > fromPage && a.page <= toPage) return { ...a, page: a.page - 1 };
+        if (fromPage > toPage && a.page >= toPage && a.page < fromPage) return { ...a, page: a.page + 1 };
+        return a;
+      });
+
+      doc.pdfBytes = await newDoc.save();
+      doc.currentPage = toPage;
+      await reloadPdfJs(doc);
+      await renderAll();
+      saveAutoDraft();
+      setStatus(`Sayfa ${fromPage} → ${toPage} taşındı.`);
+    }
+
+    async function mergePdfFiles(files, step) {
+      const doc = activeDoc();
+      if (!doc) return;
+      const { PDFDocument } = PDFLib;
+      const baseDoc = await PDFDocument.load(doc.pdfBytes);
+      const problems = [];
+      for (let i = 0; i < files.length; i++) {
+        await step(i, files.length, `Birleştiriliyor ${i + 1}/${files.length}: ${files[i].name}`);
+        try {
+          const extraDoc = await PDFDocument.load(await readPdfFile(files[i]));
+          const pages = await baseDoc.copyPages(extraDoc, extraDoc.getPageIndices());
+          pages.forEach((p) => baseDoc.addPage(p));
+        } catch (err) {
+          problems.push(err.message.startsWith(files[i].name) ? err.message : `${files[i].name}: ${describeError(err)}`);
+        }
+      }
+      if (problems.length === files.length) return `Birleştirilemedi. ${problems.join(" ")}`;
+      pushHistory(doc);
+      doc.pdfBytes = await baseDoc.save();
+      await reloadPdfJs(doc);
+      await renderAll();
+      saveAutoDraft();
+      return `${files.length - problems.length} dosya birleştirildi (${formatBytes(doc.pdfBytes.length)}). ${problems.join(" ")}`;
+    }
+
+    async function splitAllPagesZip(step) {
+      const doc = activeDoc();
+      if (!doc) return;
+      const finalBytes = await buildFinalPdfBytes(doc);
+      const { PDFDocument } = PDFLib;
+      const src = await PDFDocument.load(finalBytes);
+      const zip = new JSZip();
+
+      for (let i = 0; i < src.getPageCount(); i++) {
+        await step(i, src.getPageCount());
+        const single = await PDFDocument.create();
+        const [pg] = await single.copyPages(src, [i]);
+        single.addPage(pg);
+        zip.file(`sayfa-${i + 1}.pdf`, await single.save());
+      }
+      const blob = await zip.generateAsync({ type: "blob" });
+      triggerDownload(blob, `${doc.name.replace(/\.pdf$/i, "")}-bolunmus.zip`);
+      return `Bölünmüş PDF ZIP indirildi (${formatBytes(blob.size)}).`;
+    }
+
+    async function extractCurrentPage() {
+      const doc = activeDoc();
+      if (!doc) return;
+      const { PDFDocument } = PDFLib;
+      const src = await PDFDocument.load(await buildFinalPdfBytes(doc));
+      const out = await PDFDocument.create();
+      const [copied] = await out.copyPages(src, [doc.currentPage - 1]);
+      out.addPage(copied);
+      triggerDownload(new Blob([await out.save()], { type: "application/pdf" }), `sayfa-${doc.currentPage}-${doc.name}`);
+      setStatus(`Sayfa ${doc.currentPage} ayrıldı.`);
+    }
+
+    async function applyWatermark() {
+      const doc = activeDoc();
+      if (!doc) return;
+      const rawText = el("watermarkInput").value.trim() || "TASLAK";
+      pushHistory(doc);
+      const { PDFDocument, rgb, degrees } = PDFLib;
+      const pdfDoc = await PDFDocument.load(doc.pdfBytes);
+      const { font, isUtf8 } = await embedSelectedFont(pdfDoc, "NotoSans");
+      const text = isUtf8 ? rawText : toAsciiFallback(rawText);
+
+      for (const page of pdfDoc.getPages()) {
+        const { width, height } = page.getSize();
+        page.drawText(text, {
+          x: width * 0.22,
+          y: height * 0.45,
+          size: 46,
+          font,
+          color: rgb(0.7, 0.7, 0.7),
+          opacity: 0.35,
+          rotate: degrees(35)
+        });
+      }
+      doc.pdfBytes = await pdfDoc.save();
+      await reloadPdfJs(doc);
+      await renderAll();
+      saveAutoDraft();
+      setStatus("Filigran eklendi.");
+    }
+
+    async function applyHeaderFooter() {
+      const doc = activeDoc();
+      if (!doc) return;
+      const raw = el("headerFooterInput").value.trim() || doc.name;
+      pushHistory(doc);
+      const { PDFDocument, rgb } = PDFLib;
+      const pdfDoc = await PDFDocument.load(doc.pdfBytes);
+      const { font, isUtf8 } = await embedSelectedFont(pdfDoc, "NotoSans");
+      const label = isUtf8 ? raw : toAsciiFallback(raw);
+      const total = pdfDoc.getPageCount();
+
+      pdfDoc.getPages().forEach((page, idx) => {
+        const { width, height } = page.getSize();
+        page.drawText(label, { x: 36, y: height - 24, size: 9, font, color: rgb(0.35, 0.35, 0.35) });
+        page.drawText(`Sayfa ${idx + 1} / ${total}`, {
+          x: width - 95,
+          y: 20,
+          size: 9,
+          font,
+          color: rgb(0.35, 0.35, 0.35)
+        });
+      });
+
+      doc.pdfBytes = await pdfDoc.save();
+      await reloadPdfJs(doc);
+      await renderAll();
+      saveAutoDraft();
+      setStatus("Üst/alt bilgi eklendi.");
+    }
+
+    function hexToRgb(hex) {
+      const clean = (hex || "#000000").replace("#", "");
+      const num = parseInt(clean, 16);
+      return PDFLib.rgb(((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255);
+    }
+
+    async function buildFinalPdfBytes(doc) {
+      const { PDFDocument, rgb } = PDFLib;
+      const pdfDoc = await PDFDocument.load(doc.pdfBytes);
+      const { font, isUtf8 } = await embedSelectedFont(pdfDoc, "NotoSans");
+      const form = pdfDoc.getForm();
+      const wrap = (t) => (isUtf8 ? String(t || "") : toAsciiFallback(t));
+
+      for (let i = 0; i < doc.annotations.length; i++) {
+        const a = doc.annotations[i];
+        const page = pdfDoc.getPage(a.page - 1);
+        if (!page) continue;
+        const { width, height } = page.getSize();
+        const color = a.color ? hexToRgb(a.color) : rgb(0, 0, 0);
+
+        if (a.type === "replacedText") {
+          page.drawRectangle({
+            x: a.x * width,
+            y: height - (a.y + a.h) * height,
+            width: a.w * width,
+            height: a.h * height,
+            color: hexToRgb(a.maskColor || "#ffffff")
+          });
+          page.drawText(wrap(a.text), {
+            x: a.x * width + 2,
+            y: height - a.y * height - (a.size || 13),
+            size: a.size || 13,
+            font,
+            color
+          });
+        } else if ((a.type === "text" || a.type === "sticky") && a.text) {
+          const safeText = wrap(a.text);
+          if (a.type === "sticky") {
+            page.drawRectangle({
+              x: a.x * width - 3,
+              y: height - a.y * height - 18,
+              width: Math.max(85, safeText.length * 7 + 12),
+              height: 20,
+              color: rgb(0.99, 0.94, 0.54)
+            });
+          } else if (a.bgColor) {
+            page.drawRectangle({
+              x: a.x * width - 2,
+              y: height - a.y * height - (a.size || 15) - 3,
+              width: Math.max(40, safeText.length * (a.size || 15) * 0.52),
+              height: (a.size || 15) + 6,
+              color: hexToRgb(a.bgColor)
+            });
+          }
+          page.drawText(safeText, {
+            x: a.x * width,
+            y: height - a.y * height - (a.size || 15),
+            size: a.size || 15,
+            font,
+            color: a.type === "sticky" ? rgb(0.1, 0.1, 0.1) : color
+          });
+        } else if (a.type === "highlight") {
+          page.drawRectangle({
+            x: a.x * width,
+            y: height - (a.y + a.h) * height,
+            width: a.w * width,
+            height: a.h * height,
+            color: rgb(0.98, 0.8, 0.08),
+            opacity: 0.35
+          });
+        } else if (a.type === "underline") {
+          page.drawLine({
+            start: { x: a.x * width, y: height - (a.y + a.h) * height },
+            end: { x: (a.x + a.w) * width, y: height - (a.y + a.h) * height },
+            thickness: 2,
+            color
+          });
+        } else if (a.type === "strike") {
+          const midY = height - (a.y + a.h / 2) * height;
+          page.drawLine({
+            start: { x: a.x * width, y: midY },
+            end: { x: (a.x + a.w) * width, y: midY },
+            thickness: 2,
+            color
+          });
+        } else if (a.type === "rect") {
+          page.drawRectangle({
+            x: a.x * width,
+            y: height - (a.y + a.h) * height,
+            width: a.w * width,
+            height: a.h * height,
+            borderColor: color,
+            borderWidth: 2
+          });
+        } else if (a.type === "ellipse") {
+          // Gerçek Vektörel Oval (drawEllipse)
+          page.drawEllipse({
+            x: (a.x + a.w / 2) * width,
+            y: height - (a.y + a.h / 2) * height,
+            xScale: (a.w * width) / 2,
+            yScale: (a.h * height) / 2,
+            borderColor: color,
+            borderWidth: 2
+          });
+        } else if (a.type === "stamp") {
+          page.drawRectangle({
+            x: a.x * width,
+            y: height - (a.y + a.h) * height,
+            width: a.w * width,
+            height: a.h * height,
+            borderColor: color,
+            borderWidth: 2.5
+          });
+          page.drawText(wrap(a.text), {
+            x: a.x * width + 10,
+            y: height - (a.y + a.h * 0.68) * height,
+            size: 14,
+            font,
+            color
+          });
+        } else if (a.type === "formText") {
+          const field = form.createTextField(`acroweb_field_${i}`);
+          field.setText(wrap(a.text));
+          field.addToPage(page, {
+            x: a.x * width,
+            y: height - (a.y + a.h) * height,
+            width: a.w * width,
+            height: a.h * height,
+            font
+          });
+          // Varsayılan Helvetica Türkçe harfleri yazamaz ve kaydetme hata verir.
+          field.updateAppearances(font);
+        } else if (a.type === "arrow") {
+          const sx = a.x1 * width, sy = height - a.y1 * height;
+          const ex = a.x2 * width, ey = height - a.y2 * height;
+          page.drawLine({ start: { x: sx, y: sy }, end: { x: ex, y: ey }, thickness: 2.5, color });
+          // PDF Vektörel Ok Başlığı
+          const angle = Math.atan2(ey - sy, ex - sx);
+          const headLen = 10;
+          page.drawLine({
+            start: { x: ex, y: ey },
+            end: { x: ex - headLen * Math.cos(angle - Math.PI / 6), y: ey - headLen * Math.sin(angle - Math.PI / 6) },
+            thickness: 2.5,
+            color
+          });
+          page.drawLine({
+            start: { x: ex, y: ey },
+            end: { x: ex - headLen * Math.cos(angle + Math.PI / 6), y: ey - headLen * Math.sin(angle + Math.PI / 6) },
+            thickness: 2.5,
+            color
+          });
+        } else if (a.type === "redact") {
+          page.drawRectangle({
+            x: a.x * width,
+            y: height - (a.y + a.h) * height,
+            width: a.w * width,
+            height: a.h * height,
+            color: rgb(0, 0, 0),
+            opacity: 1
+          });
+        } else if (a.type === "draw" && a.points?.length > 1) {
+          for (let k = 1; k < a.points.length; k++) {
+            page.drawLine({
+              start: { x: a.points[k - 1].x * width, y: height - a.points[k - 1].y * height },
+              end: { x: a.points[k].x * width, y: height - a.points[k].y * height },
+              thickness: 2,
+              color
+            });
+          }
+        } else if (a.type === "image" && a.imgData) {
+          const buf = dataUrlBytes(a.imgData);
+          const img = a.imgData.includes("image/jpeg")
+            ? await pdfDoc.embedJpg(buf)
+            : await pdfDoc.embedPng(buf);
+          page.drawImage(img, {
+            x: a.x * width,
+            y: height - (a.y + a.h) * height,
+            width: a.w * width,
+            height: a.h * height
+          });
+        }
+      }
+      return await pdfDoc.save();
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    async function exportZipPng(step) {
+      const doc = activeDoc();
+      if (!doc) return;
+      const zip = new JSZip();
+      await withPdfJs(await buildFinalPdfBytes(doc), async (tempDoc) => {
+        for (let p = 1; p <= tempDoc.numPages; p++) {
+          await step(p - 1, tempDoc.numPages);
+          zip.file(`sayfa-${p}.png`, await pageToBlob(await tempDoc.getPage(p), 1.6 * outQuality().scale, "image/png"));
+        }
+      });
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      triggerDownload(zipBlob, `${doc.name.replace(/\.pdf$/i, "")}-sayfalar.zip`);
+      return `PNG ZIP indirildi (${formatBytes(zipBlob.size)}).`;
+    }
+
+    async function measureOutput() {
+      const doc = activeDoc();
+      if (!doc) return;
+      const bytes = await buildFinalPdfBytes(doc);
+      const q = outQuality();
+      await withPdfJs(bytes, async (temp) => {
+        const page = await temp.getPage(doc.currentPage);
+        const png = await pageToBlob(page, 1.6 * q.scale, "image/png");
+        const jpg = await pageToBlob(page, 2.0 * q.scale, "image/jpeg", q.jpg);
+        el("outSizeText").textContent =
+          `PDF: ${formatBytes(bytes.length)} • Bu sayfa PNG: ${formatBytes(png.size)} • Düzleştirilince yaklaşık ${formatBytes(jpg.size * temp.numPages)}`;
+      });
+    }
+
+    async function savePdf() {
+      const doc = activeDoc();
+      if (!doc) return;
+      const out = await buildFinalPdfBytes(doc);
+      triggerDownload(new Blob([out], { type: "application/pdf" }), `duzenlenmis-${doc.name}`);
+      const hidden = doc.annotations.some((a) => a.type === "redact" || a.type === "replacedText");
+      return `PDF indirildi (${formatBytes(out.length)}).${hidden ? " Dikkat: kapatılan metin dosyada hâlâ okunabilir. Kalıcı silmek için önce Kalıcı Düzleştir’i kullanın." : ""}`;
+    }
+
+    // OCR & Metin Çıkarma
+    el("btnRunOcr").addEventListener("click", () => runJob("OCR", async (step) => {
+      const doc = activeDoc();
+      if (!doc) return;
+      if (!window.Tesseract) {
+        return "OCR motoru yüklenemedi; internet bağlantınızı kontrol edin.";
+      }
+      const page = await doc.pdfJsDoc.getPage(doc.currentPage);
+      const image = await pageToBlob(page, 2.0, "image/png");
+      // Tanıma motoru yarıda kesilemediği için durdurma, sonucu beklemeden işi bırakır.
+      const work = Tesseract.recognize(image, el("ocrLang").value).then((r) => ({ text: r.data.text }), (error) => ({ error }));
+      let result = null;
+      while (!result) {
+        await step(50, 100, `Sayfa ${doc.currentPage} okunuyor (OCR cihazınızda çalışır)...`);
+        result = await Promise.race([work, pause(300)]);
+      }
+      if (result.error) return "OCR çalışmadı; dil dosyası indirilememiş olabilir.";
+      el("ocrOutput").value = result.text || "";
+      return result.text?.trim() ? "OCR tamamlandı." : "Bu sayfada okunabilir metin bulunamadı.";
+    }));
+
+    el("btnExtractAllText").addEventListener("click", () => runJob("Metin çıkarılıyor", async (step) => {
+      const doc = activeDoc();
+      if (!doc) return;
+      let full = [];
+      for (let p = 1; p <= doc.pdfJsDoc.numPages; p++) {
+        await step(p - 1, doc.pdfJsDoc.numPages);
+        const pg = await doc.pdfJsDoc.getPage(p);
+        const content = await pg.getTextContent();
+        full.push(`--- Sayfa ${p} ---\n` + content.items.map((i) => i.str).join(" "));
+      }
+      el("ocrOutput").value = full.join("\n\n");
+      setStatus("Metin çıkarıldı.");
+    }));
+
+    // Arama
+    el("btnSearch").addEventListener("click", async () => {
+      const doc = activeDoc();
+      if (!doc) return;
+      const rawQ = el("searchInput").value.trim();
+      const caseSensitive = el("searchCase").checked;
+      const resBox = el("searchResults");
+      resBox.innerHTML = "";
+      if (!rawQ) return;
+
+      const q = caseSensitive ? rawQ : rawQ.toLowerCase();
+      for (let p = 1; p <= doc.pdfJsDoc.numPages; p++) {
+        const page = await doc.pdfJsDoc.getPage(p);
+        const content = await page.getTextContent();
+        const text = content.items.map((i) => i.str).join(" ");
+        const hay = caseSensitive ? text : text.toLowerCase();
+        if (hay.includes(q)) {
+          const item = document.createElement("div");
+          item.className = "comment-item";
+          item.innerHTML = `<strong>Sayfa ${p}</strong><span>Eşleşme bulundu</span>`;
+          makeButton(item);
+          item.addEventListener("click", () => {
+            doc.currentPage = p;
+            highlightActiveThumbnail(p);
+            closeDrawers();
+            document.getElementById(`page-box-${p}`)?.scrollIntoView({ behavior: "smooth" });
+          });
+          resBox.appendChild(item);
+        }
+      }
+      if (!resBox.children.length) resBox.innerHTML = `<p class="hint">Eşleşme bulunamadı.</p>`;
+    });
+
+    el("btnExportComments").addEventListener("click", () => {
+      const doc = activeDoc();
+      if (!doc) return;
+      const lines = doc.annotations
+        .filter((a) => a.text)
+        .map((a) => `[Sayfa ${a.page}] (${a.type}): ${a.text}`);
+      triggerDownload(new Blob([lines.join("\n") || "Not bulunamadı."], { type: "text/plain;charset=utf-8" }), `${doc.name}-notlar.txt`);
+    });
+
+    // İmza Pedi (Pointer Events ile %100 Parmak & Fare Uyumlu)
+    const sigPad = el("sigPad");
+    const sigCtx = sigPad.getContext("2d");
+    let sigDrawing = false;
+    sigCtx.strokeStyle = "#0f172a";
+    sigCtx.lineWidth = 2.8;
+    sigCtx.lineCap = "round";
+
+    sigPad.addEventListener("pointerdown", (e) => {
+      sigPad.setPointerCapture(e.pointerId);
+      sigDrawing = true;
+      const r = sigPad.getBoundingClientRect();
+      sigCtx.beginPath();
+      sigCtx.moveTo(e.clientX - r.left, e.clientY - r.top);
+    });
+    sigPad.addEventListener("pointermove", (e) => {
+      if (!sigDrawing) return;
+      const r = sigPad.getBoundingClientRect();
+      sigCtx.lineTo(e.clientX - r.left, e.clientY - r.top);
+      sigCtx.stroke();
+    });
+    const endSig = () => { sigDrawing = false; };
+    sigPad.addEventListener("pointerup", endSig);
+    sigPad.addEventListener("pointercancel", endSig);
+
+    el("btnGenTypedSig").addEventListener("click", () => {
+      const name = el("typedSigInput").value.trim() || "İmza";
+      sigCtx.clearRect(0, 0, sigPad.width, sigPad.height);
+      sigCtx.font = "italic 30px Georgia, serif";
+      sigCtx.fillStyle = "#0f172a";
+      sigCtx.fillText(name, 16, 65);
+      setStatus("Yazıdan imza üretildi.");
+    });
+
+    el("btnClearSig").addEventListener("click", () => {
+      sigCtx.clearRect(0, 0, sigPad.width, sigPad.height);
+      appState.signatureDataUrl = null;
+    });
+
+    el("btnUseSig").addEventListener("click", () => {
+      appState.signatureDataUrl = sigPad.toDataURL("image/png");
+      setActiveTool("sign");
+      closeDrawers();
+      setStatus("İmza hazır; yerleştirmek için sayfaya dokunun.");
+    });
+
+    function setActiveTool(toolName) {
+      appState.tool = toolName;
+      document.querySelectorAll("#modeBar button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tool === toolName);
+      });
+      renderAll();
+    }
+
+    // Genel Event Bağlantıları
+    el("btnOpen").addEventListener("click", () => el("pdfInput").click());
+    el("emptyOpenBtn").addEventListener("click", () => el("pdfInput").click());
+    el("btnSample").addEventListener("click", () => runJob("Örnek hazırlanıyor", createSamplePdf));
+    el("emptySampleBtn").addEventListener("click", () => runJob("Örnek hazırlanıyor", createSamplePdf));
+
+    el("pdfInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = "";
+      openFiles(files);
+    });
+
+    el("btnMerge").addEventListener("click", () => el("mergeInput").click());
+    el("mergeInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = "";
+      if (files.length) runJob("Birleştirme", (step) => mergePdfFiles(files, step));
+    });
+
+    el("btnPlaceImage").addEventListener("click", () => el("imgInput").click());
+    el("imgInput").addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      e.target.value = "";
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        // PDF yalnızca PNG ve JPG gömer; diğer türler PNG'ye çevrilir.
+        const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.naturalWidth * k));
+        c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        appState.pendingImageDataUrl = f.type === "image/jpeg" ? c.toDataURL("image/jpeg", 0.92) : c.toDataURL("image/png");
+        releaseCanvas(c);
+        URL.revokeObjectURL(url);
+        setActiveTool("text");
+        closeDrawers();
+        notify("Görsel hazır; yerleştirmek için sayfaya dokunun.");
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        notify(`${f.name}: görsel açılamadı; bozuk ya da desteklenmiyor.`);
+      };
+      img.src = url;
+    });
+
+    el("btnSave").addEventListener("click", () => runJob("PDF hazırlanıyor", savePdf));
+    el("btnOutSize").addEventListener("click", () => runJob("Boyut hesaplanıyor", measureOutput));
+
+    el("btnSplit").addEventListener("click", () => runJob("Sayfalar bölünüyor", splitAllPagesZip));
+    el("btnZipPng").addEventListener("click", () => runJob("PNG hazırlanıyor", exportZipPng));
+    el("btnFlattenRedact").addEventListener("click", () => runJob("Düzleştiriliyor", flattenAllPages));
+    el("btnUndo").addEventListener("click", undo);
+    el("btnRedo").addEventListener("click", redo);
+
+    el("btnPrev").addEventListener("click", () => {
+      const doc = activeDoc();
+      if (doc && doc.currentPage > 1) {
+        doc.currentPage--;
+        highlightActiveThumbnail(doc.currentPage);
+        document.getElementById(`page-box-${doc.currentPage}`)?.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+
+    el("btnNext").addEventListener("click", () => {
+      const doc = activeDoc();
+      if (doc && doc.currentPage < doc.pdfJsDoc.numPages) {
+        doc.currentPage++;
+        highlightActiveThumbnail(doc.currentPage);
+        document.getElementById(`page-box-${doc.currentPage}`)?.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+
+    el("btnZoomIn").addEventListener("click", () => {
+      const doc = activeDoc();
+      if (!doc) return;
+      doc.zoom = Math.min(3.0, Number((doc.zoom + 0.15).toFixed(2)));
+      renderAll();
+    });
+
+    el("btnZoomOut").addEventListener("click", () => {
+      const doc = activeDoc();
+      if (!doc) return;
+      doc.zoom = Math.max(0.35, Number((doc.zoom - 0.15).toFixed(2)));
+      renderAll();
+    });
+
+    el("btnFitWidth").addEventListener("click", async () => {
+      const doc = activeDoc();
+      if (!doc) return;
+      doc.zoom = await computeFitWidthZoom(doc);
+      renderAll();
+    });
+
+    el("btnRotLeft").addEventListener("click", () => runJob("Döndürme", () => rotatePage(-90)));
+    el("btnRotRight").addEventListener("click", () => runJob("Döndürme", () => rotatePage(90)));
+    el("btnDupPage").addEventListener("click", () => runJob("Çoğaltma", duplicatePage));
+    el("btnDelPage").addEventListener("click", () => runJob("Silme", deletePage));
+    el("btnAddBlank").addEventListener("click", () => runJob("Boş sayfa", addBlankPage));
+    el("btnExtractPage").addEventListener("click", () => runJob("Sayfa ayırma", extractCurrentPage));
+    el("btnApplyWatermark").addEventListener("click", () => runJob("Filigran", applyWatermark));
+    el("btnApplyHeaderFooter").addEventListener("click", () => runJob("Üst/alt bilgi", applyHeaderFooter));
+
+    el("btnTheme").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    });
+
+    document.querySelectorAll("#modeBar button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setActiveTool(btn.dataset.tool);
+        setStatus(`Aktif araç: ${btn.textContent}`);
+      });
+    });
+
+    document.querySelectorAll(".tabs button").forEach((tabBtn) => {
+      tabBtn.addEventListener("click", () => {
+        document.querySelectorAll(".tabs button").forEach((b) => b.classList.remove("active"));
+        tabBtn.classList.add("active");
+        const target = tabBtn.dataset.tab;
+        ["pages", "search", "comments", "ocr"].forEach((t) => {
+          el(`tab-${t}`).classList.toggle("hidden", t !== target);
+        });
+      });
+    });
+
+    const stageWrap = el("stageWrap");
+    const hasFiles = (e) => e.dataTransfer?.types?.includes("Files");
+    window.addEventListener("dragover", (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      stageWrap.classList.add("drag-active");
+    });
+    window.addEventListener("dragleave", (e) => { if (!e.relatedTarget) stageWrap.classList.remove("drag-active"); });
+    window.addEventListener("drop", (e) => {
+      stageWrap.classList.remove("drag-active");
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      openFiles(e.dataTransfer.files);
+    });
+
+    window.addEventListener("orientationchange", async () => {
+      const doc = activeDoc();
+      if (doc) {
+        setTimeout(async () => {
+          doc.zoom = await computeFitWidthZoom(doc);
+          renderAll();
+        }, 200);
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (key === "o" || key === "s")) {
+        e.preventDefault();
+        if (key === "o") el("pdfInput").click();
+        else if (activeDoc()) el("btnSave").click();
+        return;
+      }
+      if (key === "escape") {
+        if (!el("editTextModal").classList.contains("hidden")) el("btnCancelModal").click();
+        else if (job) el("btnJobCancel").click();
+        else if (appState.selectedAnnotId) el("btnDeselectAnnot").click();
+        else closeDrawers();
+        return;
+      }
+      // Yazı alanlarında geri alma ve silme tarayıcıya kalır.
+      if (e.target.closest?.("input, textarea, select")) return;
+      if (key === "delete" && appState.selectedAnnotId) {
+        el("btnDeleteSelectedAnnot").click();
+        return;
+      }
+      if (key === "pageup" || key === "pagedown") {
+        e.preventDefault();
+        el(key === "pageup" ? "btnPrev" : "btnNext").click();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo(); else undo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
+      }
+    });
+
+    ensureCustomUtf8Font();
+    checkSavedDraft();
+    updateControlsState();
+  </script>
+</body>
+</html>
